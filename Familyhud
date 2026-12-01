@@ -1,0 +1,2932 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local VirtualUser = game:GetService("VirtualUser")
+local HttpService = game:GetService("HttpService")
+local Stats = game:GetService("Stats")
+local Lighting = game:GetService("Lighting")
+local TeleportService = game:GetService("TeleportService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Camera = Workspace.CurrentCamera
+local DiscordInviteUrl = "https://discord.gg/UYeHcYCw"
+
+for _, oldName in ipairs({
+	"FamilyHUD_NativeUI",
+	"FamilyHUD_CompactOpen",
+	"FamilyHud_CompactOpen",
+	"FamilyHud_TracersGui",
+	"FamilyHud_OverlayGui",
+	"FamilyHud_PreloaderGui",
+	"FamilyHud_QuickReopenGui",
+	"FamilyHud_CoinEspGui"
+}) do
+	local existing = PlayerGui:FindFirstChild(oldName)
+	if existing then
+		pcall(function() existing:Destroy() end)
+	end
+end
+
+local function runPreloaderScreen()
+	local preGui = Instance.new("ScreenGui")
+	preGui.Name = "FamilyHud_PreloaderGui"
+	preGui.ResetOnSpawn = false
+	preGui.IgnoreGuiInset = true
+	preGui.DisplayOrder = 200
+	preGui.Parent = PlayerGui
+
+	local backdrop = Instance.new("Frame")
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.BackgroundColor3 = Color3.fromRGB(8, 9, 15)
+	backdrop.BackgroundTransparency = 0.14
+	backdrop.BorderSizePixel = 0
+	backdrop.Active = false
+	backdrop.Parent = preGui
+
+	local card = Instance.new("Frame")
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(380, 210)
+	card.BackgroundColor3 = Color3.fromRGB(14, 16, 26)
+	card.BorderSizePixel = 0
+	card.ClipsDescendants = true
+	card.Active = false
+	card.Parent = backdrop
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 14)
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(139, 92, 246)
+	stroke.Thickness = 1.6
+	stroke.Parent = card
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.AnchorPoint = Vector2.new(0.5, 0)
+	titleLbl.Position = UDim2.new(0.5, 0, 0.1, 0)
+	titleLbl.Size = UDim2.new(0.9, 0, 0, 26)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Font = Enum.Font.GothamBold
+	titleLbl.TextSize = 22
+	titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	titleLbl.Text = "Family Hud"
+	titleLbl.Parent = card
+
+	local phraseLbl = Instance.new("TextLabel")
+	phraseLbl.AnchorPoint = Vector2.new(0.5, 0)
+	phraseLbl.Position = UDim2.new(0.5, 0, 0.36, 0)
+	phraseLbl.Size = UDim2.new(0.9, 0, 0, 22)
+	phraseLbl.BackgroundTransparency = 1
+	phraseLbl.Font = Enum.Font.GothamMedium
+	phraseLbl.TextSize = 13
+	phraseLbl.TextColor3 = Color3.fromRGB(226, 232, 240)
+	phraseLbl.Text = "Cargando modulos de Family Hud..."
+	phraseLbl.Parent = card
+
+	local barBg = Instance.new("Frame")
+	barBg.AnchorPoint = Vector2.new(0.5, 0)
+	barBg.Position = UDim2.new(0.5, 0, 0.56, 0)
+	barBg.Size = UDim2.new(0.84, 0, 0, 14)
+	barBg.BackgroundColor3 = Color3.fromRGB(26, 30, 46)
+	barBg.BorderSizePixel = 0
+	barBg.Parent = card
+	Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
+
+	local barFill = Instance.new("Frame")
+	barFill.Size = UDim2.new(0.08, 0, 1, 0)
+	barFill.BackgroundColor3 = Color3.fromRGB(139, 92, 246)
+	barFill.BorderSizePixel = 0
+	barFill.Parent = barBg
+	Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
+
+	local pctLbl = Instance.new("TextLabel")
+	pctLbl.AnchorPoint = Vector2.new(0.5, 0)
+	pctLbl.Position = UDim2.new(0.5, 0, 0.68, 0)
+	pctLbl.Size = UDim2.new(0.84, 0, 0, 18)
+	pctLbl.BackgroundTransparency = 1
+	pctLbl.Font = Enum.Font.GothamBold
+	pctLbl.TextSize = 12
+	pctLbl.TextColor3 = Color3.fromRGB(196, 181, 253)
+	pctLbl.Text = "8%"
+	pctLbl.Parent = card
+
+	local steps = {
+		{ pct = 35, text = "Preparando ESP, movimiento y combate..." },
+		{ pct = 72, text = "Sincronizando entorno y controles..." },
+		{ pct = 100, text = "listo ya cargo" }
+	}
+
+	for _, step in ipairs(steps) do
+		local goalSize = UDim2.new(step.pct / 100, 0, 1, 0)
+		pcall(function()
+			barFill:TweenSize(goalSize, Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.25, true)
+		end)
+		barFill.Size = goalSize
+		pctLbl.Text = tostring(step.pct) .. "%"
+		phraseLbl.Text = step.text
+		if step.pct == 100 then
+			barFill.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+			pctLbl.TextColor3 = Color3.fromRGB(134, 239, 172)
+		end
+		task.wait(0.28)
+	end
+
+	if preGui and preGui.Parent then
+		preGui:Destroy()
+	end
+end
+
+pcall(runPreloaderScreen)
+
+local okWind, WindUI = pcall(function()
+	return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+end)
+
+if not okWind or type(WindUI) ~= "table" then
+	warn("[Family Hud] Error al cargar WindUI.")
+	return
+end
+
+local function safeTouch(part, root)
+	if not part or not root or not part:IsA("BasePart") then return end
+	if typeof(firetouchinterest) == "function" then
+		pcall(function()
+			firetouchinterest(root, part, 0)
+			firetouchinterest(root, part, 1)
+		end)
+	end
+end
+
+local function detectExecutorName()
+	for _, fn in ipairs({ identifyexecutor, getexecutorname }) do
+		if typeof(fn) == "function" then
+			local ok, name = pcall(fn)
+			if ok and type(name) == "string" and name ~= "" then return name end
+		end
+	end
+	return "Executor"
+end
+
+local function copyToClipboard(text)
+	for _, fn in ipairs({ setclipboard, toclipboard, set_clipboard }) do
+		if typeof(fn) == "function" then
+			if pcall(fn, text) then return true end
+		end
+	end
+	return false
+end
+
+local function getCurrentPingMs()
+	local pingVal = 0
+	pcall(function()
+		local net = Stats:FindFirstChild("Network")
+		local serverStats = net and net:FindFirstChild("ServerStats")
+		local dataPing = serverStats and serverStats:FindFirstChild("Data Ping")
+		if dataPing and typeof(dataPing.GetValue) == "function" then
+			pingVal = tonumber(dataPing:GetValue()) or 0
+		elseif dataPing and dataPing.Value then
+			pingVal = tonumber(dataPing.Value) or 0
+		end
+	end)
+	if pingVal <= 0 then
+		pcall(function()
+			pingVal = (LocalPlayer:GetNetworkPing() or 0) * 2000
+		end)
+	end
+	return math.clamp(math.floor(pingVal + 0.5), 0, 9999)
+end
+
+local SkyboxPresets = {
+	{ Name = "Default Sky", StarCount = 3000, SunAngularSize = 21, MoonAngularSize = 11, Ft = "rbxassetid://159454299", Bk = "rbxassetid://159454296", Lf = "rbxassetid://159454293", Rt = "rbxassetid://159454300", Up = "rbxassetid://159454288", Dn = "rbxassetid://159454286" },
+	{ Name = "Night Stars", StarCount = 5000, SunAngularSize = 10, MoonAngularSize = 16, Ft = "rbxassetid://12064107", Bk = "rbxassetid://12064152", Lf = "rbxassetid://12064121", Rt = "rbxassetid://12064115", Up = "rbxassetid://12064131", Dn = "rbxassetid://12064107" },
+	{ Name = "Purple Space", StarCount = 4500, SunAngularSize = 12, MoonAngularSize = 14, Ft = "rbxassetid://159248188", Bk = "rbxassetid://159248183", Lf = "rbxassetid://159248176", Rt = "rbxassetid://159248168", Up = "rbxassetid://159248194", Dn = "rbxassetid://159248180" },
+	{ Name = "Crimson Sunset", StarCount = 1200, SunAngularSize = 26, MoonAngularSize = 11, Ft = "rbxassetid://451220849", Bk = "rbxassetid://451220849", Lf = "rbxassetid://451220849", Rt = "rbxassetid://451220849", Up = "rbxassetid://451220849", Dn = "rbxassetid://451220849" },
+	{ Name = "Emerald Horizon", StarCount = 2500, SunAngularSize = 18, MoonAngularSize = 12, Ft = "rbxassetid://149397692", Bk = "rbxassetid://149397684", Lf = "rbxassetid://149397688", Rt = "rbxassetid://149397702", Up = "rbxassetid://149397696", Dn = "rbxassetid://149397681" },
+	{ Name = "Cyberpunk Void", StarCount = 5000, SunAngularSize = 8, MoonAngularSize = 18, Ft = "rbxassetid://159248188", Bk = "rbxassetid://159248168", Lf = "rbxassetid://159248183", Rt = "rbxassetid://159248176", Up = "rbxassetid://159248194", Dn = "rbxassetid://159248180" },
+	{ Name = "Blood Moon", StarCount = 3200, SunAngularSize = 14, MoonAngularSize = 25, Ft = "rbxassetid://451220849", Bk = "rbxassetid://12064152", Lf = "rbxassetid://451220849", Rt = "rbxassetid://12064115", Up = "rbxassetid://451220849", Dn = "rbxassetid://159454286" },
+	{ Name = "Aurora Borealis", StarCount = 4800, SunAngularSize = 11, MoonAngularSize = 15, Ft = "rbxassetid://149397692", Bk = "rbxassetid://12064107", Lf = "rbxassetid://149397688", Rt = "rbxassetid://149397696", Up = "rbxassetid://149397696", Dn = "rbxassetid://12064107" },
+	{ Name = "Golden Dawn", StarCount = 1500, SunAngularSize = 28, MoonAngularSize = 10, Ft = "rbxassetid://159454299", Bk = "rbxassetid://451220849", Lf = "rbxassetid://159454293", Rt = "rbxassetid://451220849", Up = "rbxassetid://159454300", Dn = "rbxassetid://159454286" },
+	{ Name = "Solar Eclipse", StarCount = 4200, SunAngularSize = 30, MoonAngularSize = 20, Ft = "rbxassetid://12064152", Bk = "rbxassetid://159454296", Lf = "rbxassetid://12064121", Rt = "rbxassetid://159454300", Up = "rbxassetid://12064131", Dn = "rbxassetid://159454286" },
+	{ Name = "Deep Ocean", StarCount = 2600, SunAngularSize = 15, MoonAngularSize = 12, Ft = "rbxassetid://149397684", Bk = "rbxassetid://159454296", Lf = "rbxassetid://149397702", Rt = "rbxassetid://149397692", Up = "rbxassetid://149397696", Dn = "rbxassetid://149397681" },
+	{ Name = "Neon Galaxy", StarCount = 5000, SunAngularSize = 9, MoonAngularSize = 17, Ft = "rbxassetid://159248176", Bk = "rbxassetid://159248194", Lf = "rbxassetid://159248188", Rt = "rbxassetid://159248183", Up = "rbxassetid://159248168", Dn = "rbxassetid://159248180" },
+	{ Name = "Toxic Nebula", StarCount = 3900, SunAngularSize = 13, MoonAngularSize = 14, Ft = "rbxassetid://149397688", Bk = "rbxassetid://159248183", Lf = "rbxassetid://149397692", Rt = "rbxassetid://159248176", Up = "rbxassetid://149397702", Dn = "rbxassetid://149397681" },
+	{ Name = "Frozen Peaks", StarCount = 3400, SunAngularSize = 19, MoonAngularSize = 13, Ft = "rbxassetid://12064131", Bk = "rbxassetid://149397696", Lf = "rbxassetid://12064115", Rt = "rbxassetid://149397684", Up = "rbxassetid://12064107", Dn = "rbxassetid://149397681" },
+	{ Name = "Midnight Storm", StarCount = 2200, SunAngularSize = 7, MoonAngularSize = 16, Ft = "rbxassetid://12064152", Bk = "rbxassetid://12064152", Lf = "rbxassetid://12064121", Rt = "rbxassetid://12064121", Up = "rbxassetid://12064107", Dn = "rbxassetid://159454286" }
+}
+
+local SkyboxNames, SkyboxMap = {}, {}
+for i, preset in ipairs(SkyboxPresets) do
+	SkyboxNames[i] = preset.Name
+	SkyboxMap[preset.Name] = preset
+end
+
+local BackgroundPresets = {
+	{ Name = "Sin Fondo", Image = "", Tint = Color3.fromRGB(10, 10, 14) },
+	{ Name = "Dark Nebula", Image = "rbxassetid://159248188", Tint = Color3.fromRGB(26, 18, 42) },
+	{ Name = "Starfield Noir", Image = "rbxassetid://12064107", Tint = Color3.fromRGB(14, 18, 28) },
+	{ Name = "Emerald Mist", Image = "rbxassetid://149397692", Tint = Color3.fromRGB(12, 30, 26) },
+	{ Name = "Crimson Dusk", Image = "rbxassetid://451220849", Tint = Color3.fromRGB(36, 14, 18) }
+}
+
+local BackgroundNames, BackgroundMap = {}, {}
+for i, bg in ipairs(BackgroundPresets) do
+	BackgroundNames[i] = bg.Name
+	BackgroundMap[bg.Name] = bg
+end
+
+local SkinCatalog = {
+	["Pintura Verde"]       = { Type = "Paint", Color = Color3.fromRGB(34, 197, 94), Material = Enum.Material.SmoothPlastic, Glow = false, Chroma = false },
+	["Pintura Azul"]        = { Type = "Paint", Color = Color3.fromRGB(59, 130, 246), Material = Enum.Material.SmoothPlastic, Glow = false, Chroma = false },
+	["Pintura Negra"]       = { Type = "Paint", Color = Color3.fromRGB(20, 22, 28), Material = Enum.Material.SmoothPlastic, Glow = false, Chroma = false },
+	["Chroma Darkbringer"]  = { Type = "Knife", Color = Color3.fromRGB(165, 65, 255), Material = Enum.Material.Neon, Glow = true, Chroma = true, Scale = Vector3.new(0.28, 2.35, 0.14) },
+	["Corrupt"]             = { Type = "Knife", Color = Color3.fromRGB(130, 35, 220), Material = Enum.Material.ForceField, Glow = true, Chroma = false, Scale = Vector3.new(0.32, 2.45, 0.16) },
+	["Icebreaker"]          = { Type = "Knife", Color = Color3.fromRGB(95, 220, 255), Material = Enum.Material.Glass, Glow = true, Chroma = false, Scale = Vector3.new(0.30, 2.40, 0.15) },
+	["Elderwood Blade"]     = { Type = "Knife", Color = Color3.fromRGB(190, 60, 255), Material = Enum.Material.SmoothPlastic, Glow = true, Chroma = false, Scale = Vector3.new(0.34, 2.50, 0.16) },
+	["Batwing"]             = { Type = "Knife", Color = Color3.fromRGB(55, 55, 68), Material = Enum.Material.Metal, Glow = true, Chroma = false, Scale = Vector3.new(0.36, 2.25, 0.18) },
+	["Chroma Lightbringer"] = { Type = "Gun", Color = Color3.fromRGB(255, 210, 80), Material = Enum.Material.Neon, Glow = true, Chroma = true, Scale = Vector3.new(0.24, 0.95, 1.45) },
+	["Gingerscope"]         = { Type = "Gun", Color = Color3.fromRGB(220, 115, 45), Material = Enum.Material.SmoothPlastic, Glow = true, Chroma = false, Scale = Vector3.new(0.25, 1.05, 1.65) },
+	["Raygun"]              = { Type = "Gun", Color = Color3.fromRGB(70, 255, 140), Material = Enum.Material.Neon, Glow = true, Chroma = false, Scale = Vector3.new(0.28, 0.90, 1.35) },
+	["Luger"]               = { Type = "Gun", Color = Color3.fromRGB(245, 200, 65), Material = Enum.Material.Metal, Glow = false, Chroma = false, Scale = Vector3.new(0.22, 0.82, 1.25) },
+	["Amerilaser"]          = { Type = "Gun", Color = Color3.fromRGB(255, 55, 95), Material = Enum.Material.Neon, Glow = true, Chroma = false, Scale = Vector3.new(0.26, 0.92, 1.45) }
+}
+
+local SkinNames = {
+	"Pintura Verde", "Pintura Azul", "Pintura Negra",
+	"Chroma Darkbringer", "Corrupt", "Icebreaker", "Elderwood Blade", "Batwing",
+	"Chroma Lightbringer", "Gingerscope", "Raygun", "Luger", "Amerilaser"
+}
+
+local TrailColorPresets = {
+	["Cian Espectral"] = Color3.fromRGB(56, 189, 248),
+	["Morado Neón"]    = Color3.fromRGB(168, 85, 247),
+	["Rojo Carmesí"]   = Color3.fromRGB(239, 68, 68),
+	["Verde Tóxico"]   = Color3.fromRGB(34, 197, 94),
+	["Dorado"]         = Color3.fromRGB(250, 204, 21)
+}
+local TrailColorNames = { "Cian Espectral", "Morado Neón", "Rojo Carmesí", "Verde Tóxico", "Dorado" }
+local CrosshairStyles = { "Cruz", "Punto", "Círculo" }
+local AutoAimTargets = { "Murder", "Sheriff", "Ambos" }
+local MapsList = { "House", "Factory", "Office", "Bank", "Mil Base", "Bio Lab" }
+
+local ConfigFileName = "FamilyHud_WindUI_Config.json"
+local MemoryConfigBackup = nil
+
+local State = {
+	SkyboxName = "Default Sky",
+	BackgroundName = "Dark Nebula",
+	BackgroundTransparency = 0.86,
+	SpeedEnabled = false,
+	CustomSpeed = 28,
+	DefaultSpeed = 16,
+	InfinityJump = false,
+	Noclip = false,
+	FakeDead = false,
+	GhostMode = false,
+	WalkTrailEnabled = false,
+	WalkTrailColor = "Cian Espectral",
+	DisableFxOnTp = true,
+	CrosshairEnabled = false,
+	CrosshairStyle = "Cruz",
+	MurderAlertEnabled = false,
+	MurderAlertDistance = 32,
+	SecurityCamActive = false,
+	HuntModeEnabled = false,
+	ESPRoles = false,
+	ESPCoins = false,
+	ESPGunDrop = true,
+	ESPMaxDistance = 450,
+	ScreenFPSCounter = true,
+	TracerLines = false,
+	SkinChangerEnabled = false,
+	SelectedSkin = "Pintura Verde",
+	CamLockEnabled = false,
+	AutoAimEnabled = false,
+	AutoAimTarget = "Ambos",
+	AutoAimSmoothness = 0.25,
+	AutoKillEnabled = false,
+	AntiHitEnabled = false,
+	GunEvasionEnabled = true,
+	AutoShotMurder = false,
+	AutoGrabGun = false,
+	FarmCoins = false,
+	CoinMagnetEnabled = false,
+	CoinMagnetRadius = 14,
+	CoinBagLimit = 40,
+	FPSBoost = false,
+	PotatoMode = false,
+	FlyEnabled = false,
+	FlySpeed = 55,
+	AntiAFK = false,
+	HitboxExpander = false,
+	HitboxSize = 12,
+	HitboxTransparency = 0.65,
+	SelectedMap = "House",
+	AutoVoteMap = false,
+	QuickHotkeyEnabled = true
+}
+
+local tpFxPauseUntil = 0
+
+local function markTeleportAction(durationSec)
+	if State.DisableFxOnTp then
+		tpFxPauseUntil = math.max(tpFxPauseUntil, os.clock() + (durationSec or 0.65))
+	end
+end
+
+local LightingBackup = {
+	GlobalShadows = Lighting.GlobalShadows,
+	EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
+	EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale
+}
+
+local function getOrCreateManagedSky()
+	for _, child in ipairs(Lighting:GetChildren()) do
+		if child:IsA("Sky") and child.Name ~= "FamilyHudSky" then
+			pcall(function() child.Parent = nil end)
+		end
+	end
+	local sky = Lighting:FindFirstChild("FamilyHudSky")
+	if not sky or not sky:IsA("Sky") then
+		sky = Instance.new("Sky")
+		sky.Name = "FamilyHudSky"
+	end
+	sky.Parent = Lighting
+	return sky
+end
+
+local managedSky = getOrCreateManagedSky()
+
+local function applySkyboxByName(skyName)
+	local preset = SkyboxMap[skyName] or SkyboxPresets[1]
+	State.SkyboxName = preset.Name
+	pcall(function()
+		local sky = getOrCreateManagedSky()
+		managedSky = sky
+		sky.StarCount = preset.StarCount
+		sky.SunAngularSize = preset.SunAngularSize
+		sky.MoonAngularSize = preset.MoonAngularSize
+		sky.SkyboxFt = preset.Ft
+		sky.SkyboxBk = preset.Bk
+		sky.SkyboxLf = preset.Lf
+		sky.SkyboxRt = preset.Rt
+		sky.SkyboxUp = preset.Up
+		sky.SkyboxDn = preset.Dn
+	end)
+end
+
+local function applyFPSBoost(enabled)
+	State.FPSBoost = enabled
+	pcall(function()
+		if enabled or State.PotatoMode then
+			Lighting.GlobalShadows = false
+			Lighting.EnvironmentSpecularScale = 0
+			Lighting.EnvironmentDiffuseScale = 0
+		else
+			Lighting.GlobalShadows = LightingBackup.GlobalShadows
+			Lighting.EnvironmentSpecularScale = LightingBackup.EnvironmentSpecularScale
+			Lighting.EnvironmentDiffuseScale = LightingBackup.EnvironmentDiffuseScale
+		end
+	end)
+end
+
+local PotatoSavedMaterials = setmetatable({}, { __mode = "k" })
+
+local function applyPotatoMode(enabled)
+	State.PotatoMode = enabled
+	applyFPSBoost(State.FPSBoost)
+	pcall(function()
+		if enabled then
+			for _, desc in ipairs(Workspace:GetDescendants()) do
+				if desc:IsA("BasePart") and not desc:IsDescendantOf(LocalPlayer.Character or game) then
+					if PotatoSavedMaterials[desc] == nil then
+						PotatoSavedMaterials[desc] = desc.Material
+					end
+					desc.Material = Enum.Material.SmoothPlastic
+				elseif desc:IsA("ParticleEmitter") or desc:IsA("Trail") or desc:IsA("Beam") or desc:IsA("Fire") or desc:IsA("Smoke") or desc:IsA("Sparkles") then
+					desc.Enabled = false
+				end
+			end
+		else
+			for part, mat in pairs(PotatoSavedMaterials) do
+				if part and part.Parent then
+					part.Material = mat
+				end
+				PotatoSavedMaterials[part] = nil
+			end
+			for _, desc in ipairs(Workspace:GetDescendants()) do
+				if desc:IsA("ParticleEmitter") or desc:IsA("Beam") or desc:IsA("Fire") or desc:IsA("Smoke") or desc:IsA("Sparkles") then
+					desc.Enabled = true
+				end
+			end
+		end
+	end)
+end
+
+local flyBodyVel = nil
+
+local function clearFlyPhysics()
+	if flyBodyVel then
+		pcall(function() flyBodyVel:Destroy() end)
+		flyBodyVel = nil
+	end
+end
+
+local function ensureFlyVelocity(root)
+	if not root or not root:IsA("BasePart") then return nil end
+	if not flyBodyVel or not flyBodyVel.Parent then
+		flyBodyVel = Instance.new("BodyVelocity")
+		flyBodyVel.Name = "FamilyFlyBodyVelocity"
+		flyBodyVel.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+		flyBodyVel.Velocity = Vector3.zero
+		flyBodyVel.Parent = root
+	end
+	return flyBodyVel
+end
+
+local function computeFlyVelocity(hum, speed)
+	local moveDir = hum and hum.MoveDirection or Vector3.zero
+	local vy = 0
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+		vy = speed * 0.8
+	elseif UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		vy = -speed * 0.8
+	elseif moveDir.Magnitude > 0.05 and Camera then
+		local pitchY = Camera.CFrame.LookVector.Y
+		if math.abs(pitchY) > 0.25 then
+			vy = pitchY * speed * 0.7
+		end
+	end
+	return Vector3.new(moveDir.X * speed, vy, moveDir.Z * speed)
+end
+
+local function setFlyState(enabled)
+	State.FlyEnabled = enabled
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if enabled then
+		if hum and not State.FakeDead then
+			pcall(function() hum.PlatformStand = true end)
+		end
+		if root then
+			ensureFlyVelocity(root)
+		end
+	else
+		clearFlyPhysics()
+		if hum and not State.FakeDead then
+			pcall(function() hum.PlatformStand = false end)
+		end
+	end
+end
+
+local OriginalCanCollide = setmetatable({}, { __mode = "k" })
+
+local function applyNoclipStep(char)
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if OriginalCanCollide[part] == nil then OriginalCanCollide[part] = part.CanCollide end
+			if part.CanCollide then part.CanCollide = false end
+		end
+	end
+end
+
+local function restoreNoclip(char)
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") and OriginalCanCollide[part] ~= nil then
+			part.CanCollide = OriginalCanCollide[part]
+			OriginalCanCollide[part] = nil
+		end
+	end
+end
+
+local function setNoclipState(enabled)
+	State.Noclip = enabled
+	if enabled then applyNoclipStep(LocalPlayer.Character) else restoreNoclip(LocalPlayer.Character) end
+end
+
+local fakeDeadBackupHip = nil
+local fakeDeadApplied = false
+
+local function setFakeDeadState(enabled)
+	State.FakeDead = enabled
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not hum or not root then
+		fakeDeadApplied = false
+		return
+	end
+
+	if enabled then
+		if fakeDeadBackupHip == nil then fakeDeadBackupHip = hum.HipHeight end
+		pcall(function()
+			hum.Sit = false
+			hum.PlatformStand = true
+			hum.HipHeight = 0
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			if not fakeDeadApplied then
+				root.CFrame = CFrame.new(root.Position - Vector3.new(0, 1.7, 0)) * CFrame.Angles(math.rad(90), 0, 0)
+				fakeDeadApplied = true
+			end
+		end)
+	else
+		fakeDeadApplied = false
+		pcall(function()
+			hum.PlatformStand = State.FlyEnabled and true or false
+			if fakeDeadBackupHip ~= nil then
+				hum.HipHeight = fakeDeadBackupHip
+				fakeDeadBackupHip = nil
+			end
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+			root.CFrame = CFrame.new(root.Position + Vector3.new(0, 2.2, 0))
+		end)
+	end
+end
+
+local GhostOriginalMods = setmetatable({}, { __mode = "k" })
+
+local function applyGhostMode(enabled)
+	State.GhostMode = enabled
+	local char = LocalPlayer.Character
+	if not char then return end
+
+	local ghostHl = char:FindFirstChild("FamilyGhostAura")
+	if enabled then
+		for _, desc in ipairs(char:GetDescendants()) do
+			if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart" then
+				if GhostOriginalMods[desc] == nil then
+					GhostOriginalMods[desc] = desc.LocalTransparencyModifier
+				end
+				desc.LocalTransparencyModifier = 0.68
+			end
+		end
+		if not ghostHl then
+			ghostHl = Instance.new("Highlight")
+			ghostHl.Name = "FamilyGhostAura"
+			ghostHl.Adornee = char
+			ghostHl.FillColor = Color3.fromRGB(96, 165, 250)
+			ghostHl.OutlineColor = Color3.fromRGB(192, 132, 252)
+			ghostHl.FillTransparency = 0.55
+			ghostHl.OutlineTransparency = 0.1
+			ghostHl.Parent = char
+		end
+	else
+		if ghostHl then ghostHl:Destroy() end
+		for _, desc in ipairs(char:GetDescendants()) do
+			if desc:IsA("BasePart") and GhostOriginalMods[desc] ~= nil then
+				desc.LocalTransparencyModifier = GhostOriginalMods[desc]
+				GhostOriginalMods[desc] = nil
+			end
+		end
+	end
+end
+
+local walkTrailObj, walkAtt0, walkAtt1 = nil, nil, nil
+
+local function clearWalkTrail()
+	if walkTrailObj then pcall(function() walkTrailObj:Destroy() end) walkTrailObj = nil end
+	if walkAtt0 then pcall(function() walkAtt0:Destroy() end) walkAtt0 = nil end
+	if walkAtt1 then pcall(function() walkAtt1:Destroy() end) walkAtt1 = nil end
+end
+
+local function applyWalkTrail(enabled)
+	State.WalkTrailEnabled = enabled
+	clearWalkTrail()
+	if not enabled then return end
+
+	local char = LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	local c = TrailColorPresets[State.WalkTrailColor] or TrailColorPresets["Cian Espectral"]
+
+	walkAtt0 = Instance.new("Attachment")
+	walkAtt0.Name = "FamilyTrailAtt0"
+	walkAtt0.Position = Vector3.new(0, -1.2, 0)
+	walkAtt0.Parent = root
+
+	walkAtt1 = Instance.new("Attachment")
+	walkAtt1.Name = "FamilyTrailAtt1"
+	walkAtt1.Position = Vector3.new(0, -2.6, 0)
+	walkAtt1.Parent = root
+
+	walkTrailObj = Instance.new("Trail")
+	walkTrailObj.Name = "FamilyWalkTrail"
+	walkTrailObj.Attachment0 = walkAtt0
+	walkTrailObj.Attachment1 = walkAtt1
+	walkTrailObj.Lifetime = 0.75
+	walkTrailObj.MinLength = 0.1
+	walkTrailObj.FaceCamera = true
+	walkTrailObj.Color = ColorSequence.new(c, Color3.fromRGB(255, 255, 255))
+	walkTrailObj.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.25),
+		NumberSequenceKeypoint.new(1, 1)
+	})
+	walkTrailObj.WidthScale = NumberSequence.new(0.85, 0.05)
+	walkTrailObj.Parent = root
+end
+
+RunService.Stepped:Connect(function()
+	if State.Noclip then
+		applyNoclipStep(LocalPlayer.Character)
+	end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+	if not State.InfinityJump then return end
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+
+local OverlayGui = Instance.new("ScreenGui")
+OverlayGui.Name = "FamilyHud_OverlayGui"
+OverlayGui.ResetOnSpawn = false
+OverlayGui.IgnoreGuiInset = true
+OverlayGui.DisplayOrder = 40
+OverlayGui.Parent = PlayerGui
+
+local ScreenFpsBadge = Instance.new("Frame")
+ScreenFpsBadge.Name = "ScreenFpsBadge"
+ScreenFpsBadge.AnchorPoint = Vector2.new(0, 0)
+ScreenFpsBadge.Position = UDim2.fromOffset(14, 14)
+ScreenFpsBadge.Size = UDim2.fromOffset(92, 26)
+ScreenFpsBadge.BackgroundColor3 = Color3.fromRGB(16, 18, 30)
+ScreenFpsBadge.BackgroundTransparency = 0.22
+ScreenFpsBadge.BorderSizePixel = 0
+ScreenFpsBadge.Active = false
+ScreenFpsBadge.Visible = State.ScreenFPSCounter
+ScreenFpsBadge.Parent = OverlayGui
+Instance.new("UICorner", ScreenFpsBadge).CornerRadius = UDim.new(0, 7)
+
+local fpsStroke = Instance.new("UIStroke")
+fpsStroke.Color = Color3.fromRGB(139, 92, 246)
+fpsStroke.Thickness = 1.2
+fpsStroke.Parent = ScreenFpsBadge
+
+local ScreenFpsLabel = Instance.new("TextLabel")
+ScreenFpsLabel.Size = UDim2.fromScale(1, 1)
+ScreenFpsLabel.BackgroundTransparency = 1
+ScreenFpsLabel.Font = Enum.Font.GothamBold
+ScreenFpsLabel.TextSize = 12
+ScreenFpsLabel.TextColor3 = Color3.fromRGB(74, 222, 128)
+ScreenFpsLabel.Active = false
+ScreenFpsLabel.Text = "FPS: --"
+ScreenFpsLabel.Parent = ScreenFpsBadge
+
+local CrosshairHolder = Instance.new("Frame")
+CrosshairHolder.Name = "CrosshairHolder"
+CrosshairHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+CrosshairHolder.Position = UDim2.fromScale(0.5, 0.5)
+CrosshairHolder.Size = UDim2.fromOffset(24, 24)
+CrosshairHolder.BackgroundTransparency = 1
+CrosshairHolder.Active = false
+CrosshairHolder.Visible = false
+CrosshairHolder.Parent = OverlayGui
+
+local chHoriz = Instance.new("Frame")
+chHoriz.AnchorPoint = Vector2.new(0.5, 0.5)
+chHoriz.Position = UDim2.fromScale(0.5, 0.5)
+chHoriz.Size = UDim2.fromOffset(14, 2)
+chHoriz.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+chHoriz.BorderSizePixel = 0
+chHoriz.Active = false
+chHoriz.Parent = CrosshairHolder
+
+local chVert = Instance.new("Frame")
+chVert.AnchorPoint = Vector2.new(0.5, 0.5)
+chVert.Position = UDim2.fromScale(0.5, 0.5)
+chVert.Size = UDim2.fromOffset(2, 14)
+chVert.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+chVert.BorderSizePixel = 0
+chVert.Active = false
+chVert.Parent = CrosshairHolder
+
+local chDot = Instance.new("Frame")
+chDot.AnchorPoint = Vector2.new(0.5, 0.5)
+chDot.Position = UDim2.fromScale(0.5, 0.5)
+chDot.Size = UDim2.fromOffset(4, 4)
+chDot.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+chDot.BorderSizePixel = 0
+chDot.Active = false
+chDot.Parent = CrosshairHolder
+Instance.new("UICorner", chDot).CornerRadius = UDim.new(1, 0)
+
+local chRing = Instance.new("Frame")
+chRing.AnchorPoint = Vector2.new(0.5, 0.5)
+chRing.Position = UDim2.fromScale(0.5, 0.5)
+chRing.Size = UDim2.fromOffset(18, 18)
+chRing.BackgroundTransparency = 1
+chRing.Active = false
+chRing.Visible = false
+chRing.Parent = CrosshairHolder
+Instance.new("UICorner", chRing).CornerRadius = UDim.new(1, 0)
+local chRingStroke = Instance.new("UIStroke")
+chRingStroke.Color = Color3.fromRGB(56, 189, 248)
+chRingStroke.Thickness = 1.6
+chRingStroke.Parent = chRing
+
+local function updateCrosshairVisual()
+	CrosshairHolder.Visible = State.CrosshairEnabled
+	if not State.CrosshairEnabled then return end
+	local st = State.CrosshairStyle
+	chHoriz.Visible = (st == "Cruz")
+	chVert.Visible = (st == "Cruz")
+	chDot.Visible = (st == "Punto" or st == "Cruz")
+	chRing.Visible = (st == "Círculo")
+end
+
+local AlertBanner = Instance.new("Frame")
+AlertBanner.Name = "MurderAlertBanner"
+AlertBanner.AnchorPoint = Vector2.new(0.5, 0)
+AlertBanner.Position = UDim2.new(0.5, 0, 0.09, 0)
+AlertBanner.Size = UDim2.fromOffset(320, 34)
+AlertBanner.BackgroundColor3 = Color3.fromRGB(150, 22, 22)
+AlertBanner.BackgroundTransparency = 0.18
+AlertBanner.BorderSizePixel = 0
+AlertBanner.Active = false
+AlertBanner.Visible = false
+AlertBanner.Parent = OverlayGui
+Instance.new("UICorner", AlertBanner).CornerRadius = UDim.new(0, 8)
+local alertStroke = Instance.new("UIStroke")
+alertStroke.Color = Color3.fromRGB(255, 95, 95)
+alertStroke.Thickness = 1.5
+alertStroke.Parent = AlertBanner
+
+local AlertLabel = Instance.new("TextLabel")
+AlertLabel.Size = UDim2.fromScale(1, 1)
+AlertLabel.BackgroundTransparency = 1
+AlertLabel.Font = Enum.Font.GothamBold
+AlertLabel.TextSize = 12
+AlertLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+AlertLabel.Active = false
+AlertLabel.Text = "ALERTA: Murder cerca"
+AlertLabel.Parent = AlertBanner
+
+local RoleColors = {
+	Murder = Color3.fromRGB(235, 64, 52),
+	Sheriff = Color3.fromRGB(52, 134, 235),
+	Innocent = Color3.fromRGB(52, 199, 89)
+}
+local RoleLabels = { Murder = "MURDER", Sheriff = "SHERIFF", Innocent = "INOCENTE" }
+
+local function getCharacterAnchorPart(char)
+	if not char then return nil end
+	for _, name in ipairs({ "HumanoidRootPart", "UpperTorso", "Torso", "Head" }) do
+		local p = char:FindFirstChild(name)
+		if p and p:IsA("BasePart") then
+			return p
+		end
+	end
+	for _, desc in ipairs(char:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			return desc
+		end
+	end
+	return nil
+end
+
+local function clearESP()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then
+			local hl = plr.Character:FindFirstChild("FamilyRoleESP")
+			if hl then hl:Destroy() end
+			local tag = plr.Character:FindFirstChild("FamilyRoleTag")
+			if tag then tag:Destroy() end
+		end
+	end
+end
+
+local function clearHuntESP()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then
+			local hl = plr.Character:FindFirstChild("FamilyHuntESP")
+			if hl then hl:Destroy() end
+		end
+	end
+end
+
+local CoinEspActiveTags = setmetatable({}, { __mode = "k" })
+
+local function clearCoinESP()
+	for coinPart, bbg in pairs(CoinEspActiveTags) do
+		if bbg then pcall(function() bbg:Destroy() end) end
+		CoinEspActiveTags[coinPart] = nil
+	end
+	for _, desc in ipairs(Workspace:GetDescendants()) do
+		if desc.Name == "FamilyCoinESP" then
+			pcall(function() desc:Destroy() end)
+		end
+	end
+end
+
+local function updateCoinESP(coinParts, myRoot)
+	if not State.ESPCoins then
+		clearCoinESP()
+		return
+	end
+	local maxDist = tonumber(State.ESPMaxDistance) or 450
+	local validSet = {}
+	for _, coin in ipairs(coinParts) do
+		if coin and coin:IsA("BasePart") and coin.Parent then
+			local withinRange = true
+			if myRoot then
+				withinRange = ((myRoot.Position - coin.Position).Magnitude <= maxDist)
+			end
+			if withinRange then
+				validSet[coin] = true
+				local bbg = CoinEspActiveTags[coin]
+				if not bbg or not bbg.Parent then
+					bbg = Instance.new("BillboardGui")
+					bbg.Name = "FamilyCoinESP"
+					bbg.Size = UDim2.fromOffset(58, 18)
+					bbg.StudsOffset = Vector3.new(0, 1.4, 0)
+					bbg.AlwaysOnTop = true
+					bbg.MaxDistance = maxDist
+					bbg.Adornee = coin
+					bbg.Parent = coin
+
+					local dot = Instance.new("Frame")
+					dot.AnchorPoint = Vector2.new(0.5, 0.5)
+					dot.Position = UDim2.fromScale(0.5, 0.5)
+					dot.Size = UDim2.fromOffset(8, 8)
+					dot.BackgroundColor3 = Color3.fromRGB(250, 204, 21)
+					dot.BorderSizePixel = 0
+					dot.Parent = bbg
+					Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+					local st = Instance.new("UIStroke")
+					st.Color = Color3.fromRGB(0, 0, 0)
+					st.Thickness = 1.2
+					st.Parent = dot
+
+					CoinEspActiveTags[coin] = bbg
+				end
+			end
+		end
+	end
+	for coinPart, bbg in pairs(CoinEspActiveTags) do
+		if not validSet[coinPart] or not coinPart.Parent then
+			if bbg then pcall(function() bbg:Destroy() end) end
+			CoinEspActiveTags[coinPart] = nil
+		end
+	end
+end
+
+local gunDropEspGui = nil
+local gunDropEspLabel = nil
+
+local function clearGunDropESP()
+	if gunDropEspGui then
+		pcall(function() gunDropEspGui:Destroy() end)
+		gunDropEspGui = nil
+		gunDropEspLabel = nil
+	end
+	for _, desc in ipairs(Workspace:GetDescendants()) do
+		if desc.Name == "FamilyGunDropESP" then
+			pcall(function() desc:Destroy() end)
+		end
+	end
+end
+
+local function getClosestPlayerToPos(pos)
+	local bestPlr, bestDist = nil, math.huge
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+			local root = getCharacterAnchorPart(plr.Character)
+			if (not hum or hum.Health > 0) and root then
+				local d = (root.Position - pos).Magnitude
+				if d < bestDist then
+					bestDist = d
+					bestPlr = plr
+				end
+			end
+		end
+	end
+	return bestPlr, bestDist
+end
+
+local function updateGunDropESP(gunPart, myRoot)
+	if not State.ESPGunDrop or not gunPart or not gunPart.Parent then
+		clearGunDropESP()
+		return
+	end
+	local maxDist = tonumber(State.ESPMaxDistance) or 450
+	local distToMe = myRoot and math.floor((myRoot.Position - gunPart.Position).Magnitude + 0.5) or 0
+	if myRoot and distToMe > maxDist then
+		clearGunDropESP()
+		return
+	end
+
+	if not gunDropEspGui or not gunDropEspGui.Parent then
+		gunDropEspGui = Instance.new("BillboardGui")
+		gunDropEspGui.Name = "FamilyGunDropESP"
+		gunDropEspGui.Size = UDim2.fromOffset(180, 26)
+		gunDropEspGui.StudsOffset = Vector3.new(0, 2.2, 0)
+		gunDropEspGui.AlwaysOnTop = true
+		gunDropEspGui.MaxDistance = maxDist
+		gunDropEspGui.Parent = gunPart
+
+		gunDropEspLabel = Instance.new("TextLabel")
+		gunDropEspLabel.Size = UDim2.fromScale(1, 1)
+		gunDropEspLabel.BackgroundTransparency = 1
+		gunDropEspLabel.Font = Enum.Font.GothamBold
+		gunDropEspLabel.TextSize = 12
+		gunDropEspLabel.TextColor3 = Color3.fromRGB(250, 204, 21)
+		gunDropEspLabel.TextStrokeTransparency = 0.15
+		gunDropEspLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+		gunDropEspLabel.Parent = gunDropEspGui
+	end
+	gunDropEspGui.Adornee = gunPart
+
+	local closestPlr, closestDist = getClosestPlayerToPos(gunPart.Position)
+	local statusTxt = "Libre"
+	if closestPlr and closestDist <= 16 then
+		statusTxt = "Cerca: " .. closestPlr.DisplayName
+	elseif closestPlr then
+		statusTxt = "Más cerca: " .. closestPlr.DisplayName .. " (" .. tostring(math.floor(closestDist)) .. "s)"
+	end
+	if gunDropEspLabel then
+		gunDropEspLabel.Text = "[GUN DROP • " .. tostring(distToMe) .. "s] " .. statusTxt
+	end
+end
+
+local function getRoleType(plr)
+	local backpack = plr:FindFirstChild("Backpack")
+	local char = plr.Character
+	local function hasTool(container, keyword)
+		if not container then return false end
+		for _, item in ipairs(container:GetChildren()) do
+			if item:IsA("Tool") and string.find(string.lower(item.Name), keyword) then return true end
+		end
+		return false
+	end
+	if hasTool(char, "knife") or hasTool(backpack, "knife") then return "Murder" end
+	if hasTool(char, "gun") or hasTool(backpack, "gun") or hasTool(char, "revolver") or hasTool(backpack, "revolver") then return "Sheriff" end
+	return "Innocent"
+end
+
+local function isGunTool(obj)
+	if not obj or not obj:IsA("Tool") then return false end
+	local n = string.lower(obj.Name)
+	return string.find(n, "gun") ~= nil or string.find(n, "revolver") ~= nil or string.find(n, "pistol") ~= nil
+end
+
+local function isKnifeTool(obj)
+	if not obj or not obj:IsA("Tool") then return false end
+	return string.find(string.lower(obj.Name), "knife") ~= nil
+end
+
+local function getEquippedOrOwnedGun()
+	local char = LocalPlayer.Character
+	local backpack = LocalPlayer:FindFirstChild("Backpack")
+	if char then
+		for _, child in ipairs(char:GetChildren()) do
+			if isGunTool(child) then return child end
+		end
+	end
+	if backpack then
+		for _, child in ipairs(backpack:GetChildren()) do
+			if isGunTool(child) then return child end
+		end
+	end
+	return nil
+end
+
+local function getEquippedOrOwnedKnife()
+	local char = LocalPlayer.Character
+	local backpack = LocalPlayer:FindFirstChild("Backpack")
+	if char then
+		for _, child in ipairs(char:GetChildren()) do
+			if isKnifeTool(child) then return child end
+		end
+	end
+	if backpack then
+		for _, child in ipairs(backpack:GetChildren()) do
+			if isKnifeTool(child) then return child end
+		end
+	end
+	return nil
+end
+
+local function hasGunEquippedOrOwned()
+	return getEquippedOrOwnedGun() ~= nil
+end
+
+local OriginalPartProps = setmetatable({}, { __mode = "k" })
+local activeVisualModel = nil
+local activeVisualWeld = nil
+local activeVisualLight = nil
+local lastEquippedToolRef = nil
+local lastSkinNameRef = ""
+local lastChromaTick = 0
+
+local function cleanupEquippedSkinVisual()
+	if activeVisualWeld then pcall(function() activeVisualWeld:Destroy() end) activeVisualWeld = nil end
+	if activeVisualModel then pcall(function() activeVisualModel:Destroy() end) activeVisualModel = nil end
+	activeVisualLight = nil
+end
+
+local function restoreToolVisuals(tool)
+	if not tool or not tool:IsA("Tool") then return end
+	for _, desc in ipairs(tool:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart" and desc.Name ~= "FamilyEquippedSkinVisual" then
+			local saved = OriginalPartProps[desc]
+			if saved then
+				pcall(function()
+					desc.Color = saved.Color
+					desc.Material = saved.Material
+					desc.LocalTransparencyModifier = saved.LocalTransparencyModifier or 0
+				end)
+			end
+		end
+	end
+end
+
+local function restoreAllSkins()
+	cleanupEquippedSkinVisual()
+	lastEquippedToolRef = nil
+	lastSkinNameRef = ""
+	local containers = { LocalPlayer.Character, LocalPlayer:FindFirstChild("Backpack") }
+	for _, cont in ipairs(containers) do
+		if cont then
+			for _, item in ipairs(cont:GetChildren()) do
+				if item:IsA("Tool") then
+					restoreToolVisuals(item)
+				end
+			end
+		end
+	end
+end
+
+local function paintWeaponParts(tool, skinData)
+	cleanupEquippedSkinVisual()
+	for _, desc in ipairs(tool:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart" then
+			if OriginalPartProps[desc] == nil then
+				OriginalPartProps[desc] = {
+					Color = desc.Color,
+					Material = desc.Material,
+					LocalTransparencyModifier = desc.LocalTransparencyModifier
+				}
+			end
+			pcall(function()
+				desc.Color = skinData.Color
+				desc.Material = skinData.Material or Enum.Material.SmoothPlastic
+				desc.LocalTransparencyModifier = 0
+			end)
+		end
+	end
+end
+
+local function buildEquippedWeaponVisual(tool, anchorPart, skinData, initialColor)
+	cleanupEquippedSkinVisual()
+	if not tool or not anchorPart or not anchorPart:IsA("BasePart") then return end
+
+	for _, desc in ipairs(tool:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart" then
+			if OriginalPartProps[desc] == nil then
+				OriginalPartProps[desc] = {
+					Color = desc.Color,
+					Material = desc.Material,
+					LocalTransparencyModifier = desc.LocalTransparencyModifier
+				}
+			end
+			pcall(function()
+				desc.LocalTransparencyModifier = 1
+			end)
+		end
+	end
+
+	local visualPart = Instance.new("Part")
+	visualPart.Name = "FamilyEquippedSkinVisual"
+	visualPart.Size = skinData.Scale or Vector3.new(0.3, 2.2, 0.15)
+	visualPart.Color = initialColor
+	visualPart.Material = skinData.Material or Enum.Material.Neon
+	visualPart.CanCollide = false
+	visualPart.Massless = true
+	visualPart.Anchored = false
+	visualPart.Parent = tool
+
+	local offset = (skinData.Type == "Gun")
+		and CFrame.new(0, 0.12, -0.45)
+		or CFrame.new(0, 0, -0.95) * CFrame.Angles(math.rad(-90), 0, 0)
+
+	visualPart.CFrame = anchorPart.CFrame * offset
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = anchorPart
+	weld.Part1 = visualPart
+	weld.Parent = visualPart
+
+	local light = nil
+	if skinData.Glow then
+		light = Instance.new("PointLight")
+		light.Name = "FamilySkinGlow"
+		light.Color = initialColor
+		light.Range = 5.5
+		light.Brightness = 1.35
+		light.Parent = visualPart
+	end
+
+	activeVisualModel = visualPart
+	activeVisualWeld = weld
+	activeVisualLight = light
+end
+
+local function updateSkinChanger(nowClock)
+	if not State.SkinChangerEnabled then
+		if lastSkinNameRef ~= "" or activeVisualModel ~= nil then
+			restoreAllSkins()
+		end
+		return
+	end
+
+	local skinData = SkinCatalog[State.SelectedSkin] or SkinCatalog["Pintura Verde"]
+	local char = LocalPlayer.Character
+	local activeTool = char and char:FindFirstChildOfClass("Tool")
+	if not activeTool or (not isKnifeTool(activeTool) and not isGunTool(activeTool)) then
+		if activeVisualModel ~= nil then
+			cleanupEquippedSkinVisual()
+			lastEquippedToolRef = nil
+		end
+		return
+	end
+
+	if skinData.Type == "Paint" then
+		if activeTool ~= lastEquippedToolRef or State.SelectedSkin ~= lastSkinNameRef then
+			lastEquippedToolRef = activeTool
+			lastSkinNameRef = State.SelectedSkin
+			paintWeaponParts(activeTool, skinData)
+		end
+		return
+	end
+
+	local anchorPart = activeTool:FindFirstChild("Handle")
+	if not anchorPart then
+		for _, desc in ipairs(activeTool:GetDescendants()) do
+			if desc:IsA("BasePart") then
+				anchorPart = desc
+				break
+			end
+		end
+	end
+	if not anchorPart then return end
+
+	local activeColor = skinData.Color
+	if skinData.Chroma then
+		activeColor = Color3.fromHSV((nowClock * 0.25) % 1, 0.85, 1)
+	end
+
+	if activeTool ~= lastEquippedToolRef or State.SelectedSkin ~= lastSkinNameRef or not activeVisualModel or not activeVisualModel.Parent then
+		lastEquippedToolRef = activeTool
+		lastSkinNameRef = State.SelectedSkin
+		lastChromaTick = nowClock
+		buildEquippedWeaponVisual(activeTool, anchorPart, skinData, activeColor)
+	elseif skinData.Chroma and (nowClock - lastChromaTick) >= 0.08 then
+		lastChromaTick = nowClock
+		if activeVisualModel and activeVisualModel.Parent then activeVisualModel.Color = activeColor end
+		if activeVisualLight and activeVisualLight.Parent then activeVisualLight.Color = activeColor end
+	end
+end
+
+local function getRoleTargetInfo(desiredRole)
+	local bestTorso, bestAimPart, bestPlr, bestChar = nil, nil, nil, nil
+	local bestDist = math.huge
+	local myRoot = LocalPlayer.Character and getCharacterAnchorPart(LocalPlayer.Character)
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and getRoleType(plr) == desiredRole then
+			local char = plr.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local isAlive = (not hum) or (hum.Health > 0)
+			if char and isAlive then
+				local torso = getCharacterAnchorPart(char)
+				local head = char:FindFirstChild("Head")
+				local aimPart = (head and head:IsA("BasePart") and head) or torso
+				if torso and torso:IsA("BasePart") and aimPart then
+					local d = myRoot and (myRoot.Position - torso.Position).Magnitude or 0
+					if d < bestDist then
+						bestDist = d
+						bestTorso = torso
+						bestAimPart = aimPart
+						bestPlr = plr
+						bestChar = char
+					end
+				end
+			end
+		end
+	end
+	return bestTorso, bestAimPart, bestPlr, bestChar
+end
+
+local function getMurderTargetInfo()
+	return getRoleTargetInfo("Murder")
+end
+
+local function getSheriffTargetInfo()
+	return getRoleTargetInfo("Sheriff")
+end
+
+local function getMurderTorsoPart()
+	return select(1, getMurderTargetInfo())
+end
+
+local function detectMurderByRaycast(targetPart, targetChar)
+	if not targetPart or not targetChar then return false end
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local ignoreList = {}
+	if LocalPlayer.Character then table.insert(ignoreList, LocalPlayer.Character) end
+	if Camera then table.insert(ignoreList, Camera) end
+	rayParams.FilterDescendantsInstances = ignoreList
+
+	local origin = Camera and Camera.CFrame.Position or nil
+	if not origin then
+		local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if root then origin = root.Position + Vector3.new(0, 1.5, 0) end
+	end
+	if not origin then return false end
+
+	local delta = targetPart.Position - origin
+	local dist = delta.Magnitude
+	if dist <= 0.1 then return true end
+
+	local hit = Workspace:Raycast(origin, delta.Unit * (dist + 2), rayParams)
+	if hit and hit.Instance then
+		return hit.Instance:IsDescendantOf(targetChar)
+	end
+	return true
+end
+
+local function getAutoAimTargetPart()
+	local mode = State.AutoAimTarget or "Ambos"
+	if mode == "Murder" then
+		local _, aimPart, _, mChar = getMurderTargetInfo()
+		if aimPart and mChar and detectMurderByRaycast(aimPart, mChar) then
+			return aimPart
+		end
+		return nil
+	elseif mode == "Sheriff" then
+		local _, aimPart, _, sChar = getSheriffTargetInfo()
+		if aimPart and sChar and detectMurderByRaycast(aimPart, sChar) then
+			return aimPart
+		end
+		return nil
+	end
+
+	local mTorso, mAim, _, mChar = getMurderTargetInfo()
+	local sTorso, sAim, _, sChar = getSheriffTargetInfo()
+	local myRoot = LocalPlayer.Character and getCharacterAnchorPart(LocalPlayer.Character)
+
+	local mVisible = (mAim and mChar and detectMurderByRaycast(mAim, mChar))
+	local sVisible = (sAim and sChar and detectMurderByRaycast(sAim, sChar))
+
+	if mVisible and sVisible and myRoot and mTorso and sTorso then
+		local dM = (myRoot.Position - mTorso.Position).Magnitude
+		local dS = (myRoot.Position - sTorso.Position).Magnitude
+		return (dM <= dS) and mAim or sAim
+	elseif mVisible then
+		return mAim
+	elseif sVisible then
+		return sAim
+	end
+	return nil
+end
+
+local function applyAutoAim(dt)
+	if not State.AutoAimEnabled or not Camera then return end
+	if Camera.CameraType == Enum.CameraType.Scriptable then return end
+	local aimPart = getAutoAimTargetPart()
+	if not aimPart then return end
+
+	local curCF = Camera.CFrame
+	local goalCF = CFrame.lookAt(curCF.Position, aimPart.Position)
+	local alpha = math.clamp(tonumber(State.AutoAimSmoothness) or 0.25, 0.05, 1)
+	if alpha >= 0.98 then
+		Camera.CFrame = goalCF
+	else
+		local blend = 1 - math.pow(1 - alpha, math.clamp(dt * 60, 0.2, 3))
+		Camera.CFrame = curCF:Lerp(goalCF, blend)
+	end
+end
+
+local function findGunDropPart()
+	for _, desc in ipairs(Workspace:GetDescendants()) do
+		if desc.Name == "GunDrop" then
+			if desc:IsA("BasePart") then
+				return desc
+			elseif desc:IsA("Model") then
+				local primary = desc.PrimaryPart or desc:FindFirstChildWhichIsA("BasePart", true)
+				if primary then return primary end
+			elseif desc:IsA("Tool") then
+				local handle = desc:FindFirstChild("Handle") or desc:FindFirstChildWhichIsA("BasePart", true)
+				if handle then return handle end
+			end
+		end
+	end
+	return nil
+end
+
+local savedSecurityCFrame = nil
+
+local function setSecurityCamState(enabled)
+	State.SecurityCamActive = enabled
+	if not Camera then return end
+	if enabled then
+		if not savedSecurityCFrame then
+			local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			savedSecurityCFrame = root and (root.CFrame * CFrame.new(0, 10, 12) * CFrame.Angles(math.rad(-25), 0, 0)) or Camera.CFrame
+		end
+		Camera.CameraType = Enum.CameraType.Scriptable
+		Camera.CFrame = savedSecurityCFrame
+	else
+		Camera.CameraType = Enum.CameraType.Custom
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum then Camera.CameraSubject = hum end
+	end
+end
+
+local function updateHuntMode()
+	if not State.HuntModeEnabled then
+		clearHuntESP()
+		return
+	end
+	local aliveInnocents = {}
+	local gunHolder = nil
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health > 0 then
+				local role = getRoleType(plr)
+				if role == "Sheriff" then
+					gunHolder = plr
+				elseif role == "Innocent" then
+					table.insert(aliveInnocents, plr)
+				end
+			end
+		end
+	end
+
+	local targetPlr = gunHolder or (#aliveInnocents == 1 and aliveInnocents[1] or nil)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then
+			local existing = plr.Character:FindFirstChild("FamilyHuntESP")
+			if plr == targetPlr then
+				local hl = existing or Instance.new("Highlight")
+				hl.Name = "FamilyHuntESP"
+				hl.Adornee = plr.Character
+				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				hl.FillColor = Color3.fromRGB(250, 204, 21)
+				hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+				hl.FillTransparency = 0.35
+				hl.OutlineTransparency = 0
+				hl.Parent = plr.Character
+			elseif existing then
+				existing:Destroy()
+			end
+		end
+	end
+end
+
+local TracersGui = Instance.new("ScreenGui")
+TracersGui.Name = "FamilyHud_TracersGui"
+TracersGui.ResetOnSpawn = false
+TracersGui.IgnoreGuiInset = true
+TracersGui.DisplayOrder = 30
+TracersGui.Parent = PlayerGui
+
+local function makeGuiLine(color)
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.Active = false
+	f.Visible = false
+	f.Parent = TracersGui
+	return f
+end
+
+local murderGuiLine = makeGuiLine(Color3.fromRGB(235, 64, 52))
+local gunGuiLine = makeGuiLine(Color3.fromRGB(250, 204, 21))
+
+local function setTracerSegment(guiObj, visible, fromPos, toPos)
+	if not guiObj then return end
+	guiObj.Visible = visible
+	if visible and fromPos and toPos then
+		local delta = toPos - fromPos
+		local len = math.max(1, delta.Magnitude)
+		local mid = (fromPos + toPos) * 0.5
+		guiObj.Size = UDim2.fromOffset(len, 2)
+		guiObj.Position = UDim2.fromOffset(mid.X, mid.Y)
+		guiObj.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+	end
+end
+
+local function hideAllTracers()
+	setTracerSegment(murderGuiLine, false)
+	setTracerSegment(gunGuiLine, false)
+end
+
+local function getScreenPointForWorldPos(cam, worldPos)
+	local vp = cam.ViewportSize
+	local screenPos, onScreen = cam:WorldToViewportPoint(worldPos)
+	if onScreen and screenPos.Z > 0 then
+		return Vector2.new(screenPos.X, screenPos.Y)
+	end
+	local rel = cam.CFrame:PointToObjectSpace(worldPos)
+	local dir2D = Vector2.new(rel.X, -rel.Y)
+	if dir2D.Magnitude < 0.001 then
+		dir2D = Vector2.new(0, -1)
+	else
+		dir2D = dir2D.Unit
+	end
+	local center = Vector2.new(vp.X * 0.5, vp.Y * 0.5)
+	local edgeX = (vp.X * 0.5) - 24
+	local edgeY = (vp.Y * 0.5) - 24
+	local scale = math.min(
+		math.abs(dir2D.X) > 0.001 and (edgeX / math.abs(dir2D.X)) or 99999,
+		math.abs(dir2D.Y) > 0.001 and (edgeY / math.abs(dir2D.Y)) or 99999
+	)
+	return center + (dir2D * scale)
+end
+
+local function updateTracerLines(cachedGunDrop, cachedMurderTorso)
+	Camera = Workspace.CurrentCamera or Camera
+	if not State.TracerLines or not Camera then
+		hideAllTracers()
+		return
+	end
+	local vp = Camera.ViewportSize
+	local origin2D = Vector2.new(vp.X * 0.5, vp.Y - 14)
+
+	local mTorso = (cachedMurderTorso and cachedMurderTorso.Parent and cachedMurderTorso) or getMurderTorsoPart()
+	if mTorso and mTorso.Parent then
+		setTracerSegment(murderGuiLine, true, origin2D, getScreenPointForWorldPos(Camera, mTorso.Position))
+	else
+		setTracerSegment(murderGuiLine, false)
+	end
+
+	local gunPart = (cachedGunDrop and cachedGunDrop.Parent and cachedGunDrop) or findGunDropPart()
+	if gunPart and gunPart.Parent then
+		setTracerSegment(gunGuiLine, true, origin2D, getScreenPointForWorldPos(Camera, gunPart.Position))
+	else
+		setTracerSegment(gunGuiLine, false)
+	end
+end
+
+local function getAliveTargetsInMatch()
+	local targets = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			local char = plr.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local root = getCharacterAnchorPart(char)
+			if char and (not hum or hum.Health > 0) and root then
+				table.insert(targets, { root = root })
+			end
+		end
+	end
+	return targets
+end
+
+local autoKillIndex = 1
+local lastAutoKillStep = 0
+local lastAntiHitTime = 0
+local lastKnownHealth = nil
+local trackedHealthHum = nil
+
+local function triggerAntiHitEvade(myRoot, mTorso)
+	if not myRoot or not myRoot.Parent then return end
+	local now = os.clock()
+	if (now - lastAntiHitTime) < 0.24 then return end
+	lastAntiHitTime = now
+	markTeleportAction(0.35)
+
+	local awayVec = Vector3.new(0, 2.5, 6)
+	if mTorso and mTorso.Parent then
+		local delta = myRoot.Position - mTorso.Position
+		local flat = Vector3.new(delta.X, 0, delta.Z)
+		if flat.Magnitude > 0.25 then
+			local sideSign = (math.floor(now * 4) % 2 == 0) and 1 or -1
+			local sideVec = Vector3.new(-flat.Unit.Z * sideSign, 0, flat.Unit.X * sideSign)
+			awayVec = (flat.Unit * 5.2) + (sideVec * 3.5) + Vector3.new(0, 2.2, 0)
+		end
+	end
+
+	pcall(function()
+		myRoot.AssemblyLinearVelocity = Vector3.zero
+		myRoot.AssemblyAngularVelocity = Vector3.zero
+		myRoot.CFrame = CFrame.new(myRoot.Position + awayVec) * myRoot.CFrame.Rotation
+	end)
+end
+
+local function runAutoKillStep(myChar, myHum, myRoot)
+	if not State.AutoKillEnabled or not myChar or not myHum or not myRoot or myHum.Health <= 0 then return end
+	local now = os.clock()
+	if (now - lastAutoKillStep) < 0.20 then return end
+
+	local equippedTool = myChar:FindFirstChildOfClass("Tool")
+	local gunTool = getEquippedOrOwnedGun()
+	local knifeTool = getEquippedOrOwnedKnife()
+
+	if gunTool then
+		if equippedTool ~= gunTool and not equippedTool then
+			pcall(function() myHum:EquipTool(gunTool) end)
+		end
+		local murderTorso = getMurderTorsoPart()
+		if murderTorso then
+			lastAutoKillStep = now
+			markTeleportAction(0.45)
+			local distToMurder = (myRoot.Position - murderTorso.Position).Magnitude
+			local flankSide = (math.floor(now * 3) % 2 == 0) and 5.5 or -5.5
+			local safeOffset = (State.GunEvasionEnabled and distToMurder < 14)
+				and CFrame.new(flankSide, 2.8, 8.5)
+				or CFrame.new(flankSide * 0.65, 1.4, 7.2)
+			local targetPos = (murderTorso.CFrame * safeOffset).Position
+			pcall(function()
+				myRoot.AssemblyLinearVelocity = Vector3.zero
+				myRoot.CFrame = CFrame.lookAt(targetPos, murderTorso.Position)
+			end)
+		end
+		return
+	end
+
+	if knifeTool then
+		if equippedTool ~= knifeTool and not equippedTool then
+			pcall(function() myHum:EquipTool(knifeTool) end)
+		end
+		local targets = getAliveTargetsInMatch()
+		if #targets > 0 then
+			if autoKillIndex > #targets then autoKillIndex = 1 end
+			local chosen = targets[autoKillIndex]
+			autoKillIndex += 1
+			if chosen and chosen.root then
+				lastAutoKillStep = now
+				markTeleportAction(0.45)
+				local underfootCFrame = CFrame.new(chosen.root.Position - Vector3.new(0, 3.4, 0), chosen.root.Position)
+				pcall(function()
+					myRoot.AssemblyLinearVelocity = Vector3.zero
+					myRoot.CFrame = underfootCFrame
+				end)
+			end
+		end
+	end
+end
+
+local activeSilentAimPos = nil
+local lastAutoShotTime = 0
+
+local function triggerGunFire(gunTool, targetPos)
+	if not gunTool or not targetPos then return end
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 then return end
+
+	if gunTool.Parent ~= char then
+		pcall(function() hum:EquipTool(gunTool) end)
+	end
+
+	local firedRemote = false
+	for _, desc in ipairs(gunTool:GetDescendants()) do
+		if desc:IsA("RemoteEvent") then
+			pcall(function() desc:FireServer(targetPos) end)
+			firedRemote = true
+		end
+	end
+
+	if not firedRemote then
+		pcall(function() gunTool:Activate() end)
+	end
+end
+
+local function runRaycastSilentAutoShoot()
+	if not State.AutoShotMurder then
+		activeSilentAimPos = nil
+		return
+	end
+	local gunTool = getEquippedOrOwnedGun()
+	if not gunTool then
+		activeSilentAimPos = nil
+		return
+	end
+	local _, aimPart, _, murderChar = getMurderTargetInfo()
+	if not aimPart or not murderChar or not detectMurderByRaycast(aimPart, murderChar) then
+		activeSilentAimPos = nil
+		return
+	end
+	activeSilentAimPos = aimPart.Position
+	local now = os.clock()
+	if (now - lastAutoShotTime) >= 0.18 then
+		lastAutoShotTime = now
+		triggerGunFire(gunTool, activeSilentAimPos)
+	end
+end
+
+pcall(function()
+	if typeof(hookmetamethod) == "function" then
+		local oldNamecall
+		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+			if activeSilentAimPos and self == Workspace then
+				local method = getnamecallmethod()
+				if method == "Raycast" or method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList" then
+					local args = { ... }
+					if method == "Raycast" and typeof(args[1]) == "Vector3" then
+						args[2] = (activeSilentAimPos - args[1]).Unit * 500
+						return oldNamecall(self, unpack(args))
+					elseif (method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList") and typeof(args[1]) == "Ray" then
+						local origin = args[1].Origin
+						args[1] = Ray.new(origin, (activeSilentAimPos - origin).Unit * 500)
+						return oldNamecall(self, unpack(args))
+					end
+				end
+			end
+			return oldNamecall(self, ...)
+		end)
+	end
+end)
+
+local function isCoinBagFull()
+	local bagLimit = tonumber(State.CoinBagLimit) or 40
+	local function checkContainer(container)
+		if not container then return false end
+		for _, child in ipairs(container:GetDescendants()) do
+			if child:IsA("IntValue") or child:IsA("NumberValue") then
+				local lower = string.lower(child.Name)
+				if lower == "coins" or lower == "coinbag" or lower == "bag" or string.find(lower, "coin") then
+					if tonumber(child.Value) and tonumber(child.Value) >= bagLimit then return true end
+				end
+			elseif child:IsA("TextLabel") or child:IsA("TextButton") then
+				local txt = string.lower(child.Text or "")
+				if string.find(txt, "bag full") or string.find(txt, "bolsa llena") or string.find(txt, "max") then return true end
+				local cur, maxV = string.match(txt, "(%d+)%s*/%s*(%d+)")
+				if cur and maxV and tonumber(maxV) > 0 and tonumber(cur) >= tonumber(maxV) then return true end
+			end
+		end
+		return false
+	end
+	return checkContainer(LocalPlayer:FindFirstChild("leaderstats"))
+		or checkContainer(LocalPlayer:FindFirstChild("PlayerGui"))
+		or checkContainer(LocalPlayer.Character)
+end
+
+local function ensureRoleTag(plr, char, role, color)
+	local anchor = getCharacterAnchorPart(char)
+	if not anchor or not anchor:IsA("BasePart") then return end
+
+	local bbg = char:FindFirstChild("FamilyRoleTag")
+	if not bbg or not bbg:IsA("BillboardGui") then
+		if bbg then pcall(function() bbg:Destroy() end) end
+		bbg = Instance.new("BillboardGui")
+		bbg.Name = "FamilyRoleTag"
+		bbg.Size = UDim2.new(0, 170, 0, 30)
+		bbg.StudsOffset = Vector3.new(0, 2.8, 0)
+		bbg.AlwaysOnTop = true
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "TagLabel"
+		lbl.Size = UDim2.new(1, 0, 1, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 12
+		lbl.TextStrokeTransparency = 0.2
+		lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+		lbl.Parent = bbg
+	end
+
+	bbg.MaxDistance = tonumber(State.ESPMaxDistance) or 450
+	bbg.Adornee = anchor
+	bbg.Parent = char
+	local lbl = bbg:FindFirstChild("TagLabel")
+	if lbl and lbl:IsA("TextLabel") then
+		local desiredText = "[" .. (RoleLabels[role] or "INOCENTE") .. "] " .. plr.DisplayName
+		if lbl.Text ~= desiredText then lbl.Text = desiredText end
+		if lbl.TextColor3 ~= color then lbl.TextColor3 = color end
+	end
+end
+
+local function updateESPRoles(myRoot)
+	local maxDist = tonumber(State.ESPMaxDistance) or 450
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			local char = plr.Character
+			if char then
+				local existingHl = char:FindFirstChild("FamilyRoleESP")
+				local existingTag = char:FindFirstChild("FamilyRoleTag")
+				local anchor = getCharacterAnchorPart(char)
+				local inRange = true
+				if State.ESPRoles and myRoot and anchor then
+					inRange = ((myRoot.Position - anchor.Position).Magnitude <= maxDist)
+				end
+				if State.ESPRoles and inRange then
+					local role = getRoleType(plr)
+					local color = RoleColors[role] or RoleColors.Innocent
+					local hl = existingHl
+					if not hl or not hl:IsA("Highlight") then
+						if hl then pcall(function() hl:Destroy() end) end
+						hl = Instance.new("Highlight")
+						hl.Name = "FamilyRoleESP"
+					end
+					hl.Adornee = char
+					hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					hl.FillColor = color
+					hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+					hl.FillTransparency = 0.45
+					hl.OutlineTransparency = 0
+					hl.Enabled = true
+					hl.Parent = char
+					ensureRoleTag(plr, char, role, color)
+				else
+					if existingHl then existingHl:Destroy() end
+					if existingTag then existingTag:Destroy() end
+				end
+			end
+		end
+	end
+end
+
+local function getMatchStatusSummary(cachedGunDrop)
+	local murderName, sheriffName = "Buscando...", "Ninguno / Caído"
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then
+			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health > 0 then
+				local r = getRoleType(plr)
+				if r == "Murder" then
+					murderName = plr.DisplayName
+				elseif r == "Sheriff" then
+					sheriffName = plr.DisplayName
+				end
+			end
+		end
+	end
+	local gunStatus = (cachedGunDrop and cachedGunDrop.Parent) and "GunDrop en suelo" or "Sin GunDrop"
+	return "Murder: " .. murderName .. " • Sheriff: " .. sheriffName .. " • " .. gunStatus
+end
+
+local OriginalHitboxSizes = setmetatable({}, { __mode = "k" })
+local hitboxDirty = true
+
+local function restoreSingleHitbox(hrp)
+	if not hrp or not hrp:IsA("BasePart") then return end
+	local origSize = OriginalHitboxSizes[hrp] or Vector3.new(2, 2, 1)
+	pcall(function()
+		hrp.Size = origSize
+		hrp.Transparency = 1
+		hrp.CanCollide = false
+		hrp.Massless = false
+	end)
+end
+
+local function resetHitboxes()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then restoreSingleHitbox(hrp) end
+		end
+	end
+	hitboxDirty = false
+end
+
+local function updateHitboxes()
+	local targetVec = Vector3.new(State.HitboxSize, State.HitboxSize, State.HitboxSize)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				if OriginalHitboxSizes[hrp] == nil then OriginalHitboxSizes[hrp] = hrp.Size end
+				if State.HitboxExpander then
+					pcall(function()
+						hrp.CanCollide = false
+						hrp.Massless = true
+						if hrp.Size ~= targetVec then hrp.Size = targetVec end
+						if hrp.Transparency ~= State.HitboxTransparency then hrp.Transparency = State.HitboxTransparency end
+					end)
+				else
+					restoreSingleHitbox(hrp)
+				end
+			end
+		end
+	end
+	hitboxDirty = false
+end
+
+local okWin, Window = pcall(function()
+	return WindUI:CreateWindow({
+		Title = "Family Hud",
+		Icon = "shield",
+		Author = "by heaven & New acc",
+		Folder = "FamilyHud_WindUI",
+		Size = UDim2.fromOffset(590, 410),
+		Transparent = false,
+		Theme = "Dark",
+		SideBarWidth = 170,
+		HasOutline = true
+	})
+end)
+
+if not okWin or not Window then
+	warn("[Family Hud] Error al crear la ventana WindUI.")
+	return
+end
+
+local bgImageLabel = nil
+
+local function attachBackgroundLayer()
+	if bgImageLabel and bgImageLabel.Parent then return bgImageLabel end
+	local targetFrame = nil
+	for _, gui in ipairs(PlayerGui:GetChildren()) do
+		if gui:IsA("ScreenGui") and gui.Name ~= "FamilyHud_PreloaderGui" and gui.Name ~= "FamilyHud_TracersGui" and gui.Name ~= "FamilyHud_OverlayGui" and gui.Name ~= "FamilyHud_QuickReopenGui" then
+			for _, desc in ipairs(gui:GetDescendants()) do
+				if desc:IsA("Frame") and desc.AbsoluteSize.X >= 420 and desc.AbsoluteSize.Y >= 260 then
+					targetFrame = desc
+					break
+				end
+			end
+		end
+		if targetFrame then break end
+	end
+	if not targetFrame then return nil end
+
+	local img = Instance.new("ImageLabel")
+	img.Name = "FamilyHud_CustomBackground"
+	img.Size = UDim2.fromScale(1, 1)
+	img.Position = UDim2.fromScale(0, 0)
+	img.BackgroundTransparency = 1
+	img.Image = ""
+	img.ImageTransparency = State.BackgroundTransparency
+	img.ScaleType = Enum.ScaleType.Crop
+	img.Active = false
+	img.ZIndex = 0
+	img.Parent = targetFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = img
+
+	bgImageLabel = img
+	return img
+end
+
+local function applyBackgroundPreset()
+	local preset = BackgroundMap[State.BackgroundName] or BackgroundPresets[2]
+	State.BackgroundName = preset.Name
+	local img = attachBackgroundLayer()
+	if not img then return end
+	if preset.Image == "" then
+		img.Image = ""
+		img.Visible = false
+	else
+		img.Image = preset.Image
+		img.ImageColor3 = preset.Tint
+		img.ImageTransparency = math.clamp(tonumber(State.BackgroundTransparency) or 0.86, 0.35, 0.98)
+		img.Visible = true
+	end
+end
+
+local function safeTab(title, icon)
+	local ok, tab = pcall(function()
+		return Window:Tab({ Title = title, Icon = icon })
+	end)
+	if ok and tab then return tab end
+	return Window:Tab({ Title = title })
+end
+
+local HomeTab    = safeTab("Home", "home")
+local MovTab     = safeTab("Movimiento", "zap")
+local EspTab     = safeTab("ESP", "eye")
+local FxTab      = safeTab("Visuales & FX", "flame")
+local SkinsTab   = safeTab("Skin Changer", "sparkles")
+local MsTab      = safeTab("Murder & Sheriff", "crosshair")
+local AutoTab    = safeTab("Automático", "bot")
+local HitboxTab  = safeTab("Hitbox", "box")
+local VoteTab    = safeTab("Votar Mapa", "map")
+local ConfiTab   = safeTab("Confi", "settings")
+local CreditsTab = safeTab("Credits", "award")
+
+HomeTab:Section({ Title = "Perfil, Ronda y Rendimiento" })
+HomeTab:Paragraph({
+	Title = "Bienvenido, " .. LocalPlayer.DisplayName,
+	Desc = "Ejecutor: " .. detectExecutorName() .. " • @" .. LocalPlayer.Name
+})
+local RoundStatusParagraph = HomeTab:Paragraph({
+	Title = "Estado Rápido de Ronda",
+	Desc = "Murder: Buscando... • Sheriff: Ninguno / Caído • Sin GunDrop"
+})
+local PerfParagraph = HomeTab:Paragraph({
+	Title = "FPS & MS Counter",
+	Desc = "FPS: --  |  MS: -- ms"
+})
+HomeTab:Toggle({
+	Title = "FPS Counter en Pantalla",
+	Desc = "Muestra los FPS arriba a la izquierda en la pantalla",
+	Value = State.ScreenFPSCounter,
+	Callback = function(v)
+		State.ScreenFPSCounter = v
+		ScreenFpsBadge.Visible = v
+	end
+})
+HomeTab:Section({ Title = "Comunidad" })
+HomeTab:Button({
+	Title = "Copiar invitación de Discord",
+	Desc = DiscordInviteUrl,
+	Callback = function()
+		local ok = copyToClipboard(DiscordInviteUrl)
+		pcall(function()
+			WindUI:Notify({ Title = "Family Hud", Content = ok and "Enlace copiado." or "No se pudo copiar.", Duration = 2.5 })
+		end)
+	end
+})
+
+MovTab:Section({ Title = "Velocidad, Salto y Supervivencia" })
+MovTab:Toggle({
+	Title = "WalkSpeed Activo",
+	Desc = "Aplica la velocidad personalizada",
+	Value = State.SpeedEnabled,
+	Callback = function(v)
+		State.SpeedEnabled = v
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum and not v then hum.WalkSpeed = State.DefaultSpeed end
+	end
+})
+MovTab:Slider({
+	Title = "Velocidad (WalkSpeed)",
+	Step = 1,
+	Value = { Min = 16, Max = 120, Default = State.CustomSpeed },
+	Callback = function(val) State.CustomSpeed = tonumber(val) or 28 end
+})
+MovTab:Button({
+	Title = "Subir / Alternar WalkSpeed Rápido (+12)",
+	Desc = "Ajusta la velocidad con un clic si prefieres botón",
+	Callback = function()
+		State.SpeedEnabled = true
+		State.CustomSpeed = (State.CustomSpeed >= 96) and 28 or (State.CustomSpeed + 12)
+		pcall(function()
+			WindUI:Notify({ Title = "Family Hud", Content = "WalkSpeed: " .. tostring(State.CustomSpeed), Duration = 1.5 })
+		end)
+	end
+})
+MovTab:Button({
+	Title = "Resetear WalkSpeed (16)",
+	Callback = function()
+		State.CustomSpeed = State.DefaultSpeed
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.WalkSpeed = State.DefaultSpeed end
+	end
+})
+MovTab:Toggle({
+	Title = "Infinity Jump",
+	Desc = "Salto infinito en el aire",
+	Value = State.InfinityJump,
+	Callback = function(v) State.InfinityJump = v end
+})
+MovTab:Toggle({
+	Title = "Noclip",
+	Desc = "Atraviesa paredes y obstáculos",
+	Value = State.Noclip,
+	Callback = function(v) setNoclipState(v) end
+})
+MovTab:Toggle({
+	Title = "Anti Hit",
+	Desc = "Evade y estabiliza al recibir daño o acercarse el Murder",
+	Value = State.AntiHitEnabled,
+	Callback = function(v) State.AntiHitEnabled = v end
+})
+MovTab:Toggle({
+	Title = "Fake Dead",
+	Desc = "Tu personaje cae acostado fingiendo estar muerto",
+	Value = State.FakeDead,
+	Callback = function(v) setFakeDeadState(v) end
+})
+MovTab:Toggle({
+	Title = "Modo Fantasma (Visual)",
+	Desc = "Efecto espectral translúcido en tu personaje",
+	Value = State.GhostMode,
+	Callback = function(v) applyGhostMode(v) end
+})
+MovTab:Button({
+	Title = "Botón de Pánico / Escape Rápido",
+	Desc = "Te impulsa a una zona segura lejos del Murder",
+	Callback = function()
+		local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		local mTorso = getMurderTorsoPart()
+		local escapePos = root.Position + Vector3.new(0, 65, 0)
+		if mTorso then
+			local awayDir = (root.Position - mTorso.Position)
+			if awayDir.Magnitude > 0.5 then
+				escapePos = root.Position + (awayDir.Unit * 45) + Vector3.new(0, 45, 0)
+			end
+		end
+		markTeleportAction(0.75)
+		pcall(function()
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.CFrame = CFrame.new(escapePos)
+		end)
+	end
+})
+MovTab:Section({ Title = "Vuelo (Fly)" })
+MovTab:Toggle({
+	Title = "Fly",
+	Desc = "Activa el vuelo con velocidad ajustable",
+	Value = State.FlyEnabled,
+	Callback = function(v) setFlyState(v) end
+})
+MovTab:Slider({
+	Title = "Velocidad de Fly",
+	Step = 1,
+	Value = { Min = 10, Max = 150, Default = State.FlySpeed },
+	Callback = function(val) State.FlySpeed = tonumber(val) or 55 end
+})
+MovTab:Button({
+	Title = "Subir / Alternar Fly Speed (+20)",
+	Desc = "Ajusta la velocidad de vuelo con un clic",
+	Callback = function()
+		State.FlySpeed = (State.FlySpeed >= 130) and 55 or (State.FlySpeed + 20)
+		pcall(function()
+			WindUI:Notify({ Title = "Family Hud", Content = "Fly Speed: " .. tostring(State.FlySpeed), Duration = 1.5 })
+		end)
+	end
+})
+
+EspTab:Section({ Title = "Visuales de Ronda" })
+EspTab:Toggle({
+	Title = "ESP Roles",
+	Desc = "Murder, Sheriff e Inocentes tras paredes + etiqueta",
+	Value = State.ESPRoles,
+	Callback = function(v)
+		State.ESPRoles = v
+		if not v then clearESP() else pcall(function() updateESPRoles(LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")) end) end
+	end
+})
+EspTab:Toggle({
+	Title = "ESP GunDrop (Distancia y Estado)",
+	Desc = "Muestra distancia y quién está más cerca del arma caída",
+	Value = State.ESPGunDrop,
+	Callback = function(v)
+		State.ESPGunDrop = v
+		if not v then clearGunDropESP() end
+	end
+})
+EspTab:Toggle({
+	Title = "ESP Coins",
+	Desc = "Marca en dónde están las monedas en el mapa",
+	Value = State.ESPCoins,
+	Callback = function(v)
+		State.ESPCoins = v
+		if not v then clearCoinESP() end
+	end
+})
+EspTab:Slider({
+	Title = "Límite de Distancia ESP (Studs)",
+	Step = 25,
+	Value = { Min = 100, Max = 1200, Default = State.ESPMaxDistance },
+	Callback = function(val)
+		State.ESPMaxDistance = tonumber(val) or 450
+		if not State.ESPRoles then clearESP() end
+	end
+})
+EspTab:Toggle({
+	Title = "Tracer Lines",
+	Desc = "Líneas guía al Murder (rojo) y Gun Drop (amarillo)",
+	Value = State.TracerLines,
+	Callback = function(v)
+		State.TracerLines = v
+		if not v then hideAllTracers() end
+	end
+})
+EspTab:Toggle({
+	Title = "Modo Caza (Pistola / Último Vivo)",
+	Desc = "Resalta en dorado al Sheriff activo o al último inocente",
+	Value = State.HuntModeEnabled,
+	Callback = function(v)
+		State.HuntModeEnabled = v
+		if not v then clearHuntESP() else pcall(updateHuntMode) end
+	end
+})
+EspTab:Section({ Title = "Cámara de Seguridad / Vigía" })
+EspTab:Button({
+	Title = "Guardar Punto de Cámara Aquí",
+	Desc = "Fija la vista vigía en tu ubicación actual",
+	Callback = function()
+		if Camera then
+			savedSecurityCFrame = Camera.CFrame
+			pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Punto de cámara guardado.", Duration = 2 }) end)
+		end
+	end
+})
+EspTab:Toggle({
+	Title = "Activar Cámara Vigía",
+	Desc = "Alterna la vista a la cámara guardada sin moverte",
+	Value = State.SecurityCamActive,
+	Callback = function(v) setSecurityCamState(v) end
+})
+
+FxTab:Section({ Title = "Rastro de Partículas al Caminar" })
+FxTab:Toggle({
+	Title = "Rastro al Caminar (Trail)",
+	Desc = "Estela luminosa detrás de tus pasos",
+	Value = State.WalkTrailEnabled,
+	Callback = function(v) applyWalkTrail(v) end
+})
+FxTab:Dropdown({
+	Title = "Color del Rastro",
+	Values = TrailColorNames,
+	Value = State.WalkTrailColor,
+	Callback = function(cName)
+		State.WalkTrailColor = tostring(cName)
+		if State.WalkTrailEnabled then applyWalkTrail(true) end
+	end
+})
+FxTab:Toggle({
+	Title = "Pausar FX al Teletransportar",
+	Desc = "Oculta temporalmente rastros y efectos durante un TP rápido",
+	Value = State.DisableFxOnTp,
+	Callback = function(v) State.DisableFxOnTp = v end
+})
+FxTab:Section({ Title = "Mira Central (Crosshair)" })
+FxTab:Toggle({
+	Title = "Mostrar Crosshair",
+	Desc = "Mira central limpia para apuntar con pistola",
+	Value = State.CrosshairEnabled,
+	Callback = function(v)
+		State.CrosshairEnabled = v
+		updateCrosshairVisual()
+	end
+})
+FxTab:Dropdown({
+	Title = "Estilo de Crosshair",
+	Values = CrosshairStyles,
+	Value = State.CrosshairStyle,
+	Callback = function(st)
+		State.CrosshairStyle = tostring(st)
+		updateCrosshairVisual()
+	end
+})
+FxTab:Section({ Title = "Alerta Táctica del Murder" })
+FxTab:Toggle({
+	Title = "Alerta de Proximidad / Cuchillo",
+	Desc = "Avisa en pantalla cuando el Murder está cerca o saca cuchillo",
+	Value = State.MurderAlertEnabled,
+	Callback = function(v)
+		State.MurderAlertEnabled = v
+		if not v then AlertBanner.Visible = false end
+	end
+})
+FxTab:Slider({
+	Title = "Distancia de Alerta (Studs)",
+	Step = 1,
+	Value = { Min = 15, Max = 60, Default = State.MurderAlertDistance },
+	Callback = function(val) State.MurderAlertDistance = tonumber(val) or 32 end
+})
+
+SkinsTab:Section({ Title = "Pintura (Verde, Azul, Negro) y Skins" })
+SkinsTab:Toggle({
+	Title = "Activar Skin / Pintura de Arma",
+	Desc = "Pinta o cambia visualmente el arma equipada en tu personaje",
+	Value = State.SkinChangerEnabled,
+	Callback = function(v)
+		State.SkinChangerEnabled = v
+		lastEquippedToolRef = nil
+		lastSkinNameRef = ""
+		if not v then restoreAllSkins() else updateSkinChanger(os.clock()) end
+	end
+})
+SkinsTab:Dropdown({
+	Title = "Seleccionar Color o Arma",
+	Values = SkinNames,
+	Value = State.SelectedSkin,
+	Callback = function(selected)
+		State.SelectedSkin = tostring(selected)
+		lastEquippedToolRef = nil
+		lastSkinNameRef = ""
+		if State.SkinChangerEnabled then updateSkinChanger(os.clock()) end
+	end
+})
+SkinsTab:Paragraph({
+	Title = "Colores y Armas Disponibles",
+	Desc = "Pinturas: Pintura Verde, Pintura Azul, Pintura Negra.\nCuchillos: Chroma Darkbringer, Corrupt, Icebreaker, Elderwood Blade, Batwing.\nPistolas: Chroma Lightbringer, Gingerscope, Raygun, Luger, Amerilaser."
+})
+
+MsTab:Section({ Title = "Auto Apuntar y Combate" })
+MsTab:Toggle({
+	Title = "Auto Apuntar (Murder / Sheriff)",
+	Desc = "Apunta la cámara al objetivo elegido con línea de visión",
+	Value = State.AutoAimEnabled,
+	Callback = function(v) State.AutoAimEnabled = v end
+})
+MsTab:Dropdown({
+	Title = "Objetivo de Auto Apuntar",
+	Values = AutoAimTargets,
+	Value = State.AutoAimTarget,
+	Callback = function(sel) State.AutoAimTarget = tostring(sel) end
+})
+MsTab:Slider({
+	Title = "Suavizado de Auto Apuntar",
+	Step = 0.05,
+	Value = { Min = 0.05, Max = 1, Default = State.AutoAimSmoothness },
+	Callback = function(val) State.AutoAimSmoothness = tonumber(val) or 0.25 end
+})
+MsTab:Toggle({
+	Title = "CamLock",
+	Desc = "Fija cámara al Murder si tienes arma y hay línea de visión",
+	Value = State.CamLockEnabled,
+	Callback = function(v) State.CamLockEnabled = v end
+})
+MsTab:Toggle({
+	Title = "AutoKill",
+	Desc = "Cuchillo: bajo los pies | Gun: flanqueo evasivo",
+	Value = State.AutoKillEnabled,
+	Callback = function(v)
+		State.AutoKillEnabled = v
+		autoKillIndex = 1
+	end
+})
+MsTab:Toggle({
+	Title = "Evasión con Gun en AutoKill",
+	Desc = "Se reposiciona y flanquea si el Murder se acerca mientras usas Gun",
+	Value = State.GunEvasionEnabled,
+	Callback = function(v) State.GunEvasionEnabled = v end
+})
+MsTab:Section({ Title = "Teletransportes Rápidos" })
+MsTab:Button({
+	Title = "TP hacia Gun Drop",
+	Callback = function()
+		local gunPart = findGunDropPart()
+		local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if gunPart and root then
+			markTeleportAction(0.65)
+			root.CFrame = gunPart.CFrame + Vector3.new(0, 3, 0)
+		end
+	end
+})
+MsTab:Button({
+	Title = "TP detrás del Murder",
+	Callback = function()
+		local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		local mRoot = getMurderTorsoPart()
+		if myRoot and mRoot then
+			markTeleportAction(0.65)
+			myRoot.CFrame = mRoot.CFrame * CFrame.new(0, 0, 4)
+		end
+	end
+})
+MsTab:Button({
+	Title = "TP detrás del Sheriff",
+	Callback = function()
+		local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if not myRoot then return end
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and getRoleType(plr) == "Sheriff" and plr.Character then
+				local sRoot = getCharacterAnchorPart(plr.Character)
+				if sRoot then
+					markTeleportAction(0.65)
+					myRoot.CFrame = sRoot.CFrame * CFrame.new(0, 0, 4)
+					break
+				end
+			end
+		end
+	end
+})
+
+AutoTab:Section({ Title = "Disparo y Farmeo" })
+AutoTab:Toggle({
+	Title = "Auto Shoot (Raycast + Silent Aim)",
+	Desc = "Raycast detecta al Murder, dispara automático y aplica Silent Aim",
+	Value = State.AutoShotMurder,
+	Callback = function(v)
+		State.AutoShotMurder = v
+		if not v then activeSilentAimPos = nil end
+	end
+})
+AutoTab:Toggle({
+	Title = "Magnet Suave de Coins (Cercanas)",
+	Desc = "Recoge monedas dentro del radio cercano al caminar sin TP brusco",
+	Value = State.CoinMagnetEnabled,
+	Callback = function(v) State.CoinMagnetEnabled = v end
+})
+AutoTab:Slider({
+	Title = "Radio de Magnet de Coins (Studs)",
+	Step = 1,
+	Value = { Min = 5, Max = 30, Default = State.CoinMagnetRadius },
+	Callback = function(val) State.CoinMagnetRadius = tonumber(val) or 14 end
+})
+AutoTab:Toggle({
+	Title = "Farmear Coins (TP Bolsa)",
+	Desc = "TP entre monedas hasta llenar la bolsa",
+	Value = State.FarmCoins,
+	Callback = function(v) State.FarmCoins = v end
+})
+AutoTab:Slider({
+	Title = "Capacidad de Bolsa (Coins)",
+	Step = 1,
+	Value = { Min = 10, Max = 100, Default = State.CoinBagLimit },
+	Callback = function(val) State.CoinBagLimit = tonumber(val) or 40 end
+})
+AutoTab:Toggle({
+	Title = "Auto Coger Pistola",
+	Desc = "Recoge GunDrop al caer",
+	Value = State.AutoGrabGun,
+	Callback = function(v) State.AutoGrabGun = v end
+})
+AutoTab:Section({ Title = "Optimización y Sesión" })
+AutoTab:Toggle({
+	Title = "FPS Boost",
+	Desc = "Reduce sombras y reflejos pesados",
+	Value = State.FPSBoost,
+	Callback = function(v) applyFPSBoost(v) end
+})
+AutoTab:Toggle({
+	Title = "Potato Mode (Ahorro Extremo)",
+	Desc = "Simplifica materiales y apaga partículas pesadas para subir FPS",
+	Value = State.PotatoMode,
+	Callback = function(v) applyPotatoMode(v) end
+})
+AutoTab:Toggle({
+	Title = "Anti AFK",
+	Desc = "Evita desconexiones por inactividad",
+	Value = State.AntiAFK,
+	Callback = function(v) State.AntiAFK = v end
+})
+
+LocalPlayer.Idled:Connect(function()
+	if State.AntiAFK then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end
+end)
+
+HitboxTab:Section({ Title = "Hitbox Expander" })
+HitboxTab:Toggle({
+	Title = "Activar Hitbox Expander",
+	Desc = "Expande HumanoidRootPart sin colisión",
+	Value = State.HitboxExpander,
+	Callback = function(v)
+		State.HitboxExpander = v
+		hitboxDirty = true
+		if not v then resetHitboxes() else updateHitboxes() end
+	end
+})
+HitboxTab:Slider({
+	Title = "Tamaño de Hitbox",
+	Step = 1,
+	Value = { Min = 2, Max = 30, Default = State.HitboxSize },
+	Callback = function(val)
+		State.HitboxSize = tonumber(val) or 12
+		hitboxDirty = true
+		if State.HitboxExpander then updateHitboxes() end
+	end
+})
+HitboxTab:Slider({
+	Title = "Transparencia de Hitbox",
+	Step = 0.05,
+	Value = { Min = 0, Max = 1, Default = State.HitboxTransparency },
+	Callback = function(val)
+		State.HitboxTransparency = tonumber(val) or 0.65
+		hitboxDirty = true
+		if State.HitboxExpander then updateHitboxes() end
+	end
+})
+
+VoteTab:Section({ Title = "Votación Automática" })
+VoteTab:Dropdown({
+	Title = "Seleccionar Mapa",
+	Values = MapsList,
+	Value = State.SelectedMap,
+	Callback = function(selected) State.SelectedMap = tostring(selected) end
+})
+VoteTab:Toggle({
+	Title = "Auto Votar Mapa",
+	Desc = "Te mueve a la zona del mapa elegido",
+	Value = State.AutoVoteMap,
+	Callback = function(v) State.AutoVoteMap = v end
+})
+
+ConfiTab:Section({ Title = "Perfiles Rápidos y Atajo" })
+ConfiTab:Toggle({
+	Title = "Atajo Rápido (Tecla F6)",
+	Desc = "Alterna ESP Roles y WalkSpeed al pulsar F6",
+	Value = State.QuickHotkeyEnabled,
+	Callback = function(v) State.QuickHotkeyEnabled = v end
+})
+ConfiTab:Button({
+	Title = "Perfil: Farmeo",
+	Desc = "Activa ESP Coins, Magnet Suave y Potato Mode",
+	Callback = function()
+		State.ESPCoins = true
+		State.CoinMagnetEnabled = true
+		applyPotatoMode(true)
+		pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Perfil Farmeo aplicado.", Duration = 2 }) end)
+	end
+})
+ConfiTab:Button({
+	Title = "Perfil: Supervivencia",
+	Desc = "Activa ESP Roles, ESP GunDrop, Alerta Murder y Anti Hit",
+	Callback = function()
+		State.ESPRoles = true
+		State.ESPGunDrop = true
+		State.MurderAlertEnabled = true
+		State.AntiHitEnabled = true
+		State.SpeedEnabled = true
+		pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Perfil Supervivencia aplicado.", Duration = 2 }) end)
+	end
+})
+ConfiTab:Button({
+	Title = "Perfil: Combate",
+	Desc = "Activa Crosshair, Auto Apuntar, Anti Hit y Hitbox Expander",
+	Callback = function()
+		State.CrosshairEnabled = true
+		updateCrosshairVisual()
+		State.AutoAimEnabled = true
+		State.AntiHitEnabled = true
+		State.HitboxExpander = true
+		hitboxDirty = true
+		updateHitboxes()
+		pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Perfil Combate aplicado.", Duration = 2 }) end)
+	end
+})
+
+ConfiTab:Section({ Title = "Entorno, Fondo y Servidor" })
+ConfiTab:Dropdown({
+	Title = "Skybox (15 Cielos)",
+	Values = SkyboxNames,
+	Value = State.SkyboxName,
+	Callback = function(skyName) applySkyboxByName(tostring(skyName)) end
+})
+ConfiTab:Dropdown({
+	Title = "Fondo del Script",
+	Values = BackgroundNames,
+	Value = State.BackgroundName,
+	Callback = function(bgName)
+		State.BackgroundName = tostring(bgName)
+		applyBackgroundPreset()
+	end
+})
+ConfiTab:Slider({
+	Title = "Transparencia del Fondo",
+	Step = 0.02,
+	Value = { Min = 0.40, Max = 0.96, Default = State.BackgroundTransparency },
+	Callback = function(val)
+		State.BackgroundTransparency = tonumber(val) or 0.86
+		applyBackgroundPreset()
+	end
+})
+ConfiTab:Button({
+	Title = "Server Hop (Cambiar Servidor)",
+	Desc = "Conecta a otro servidor público",
+	Callback = function()
+		local placeId = game.PlaceId
+		local currentJobId = game.JobId
+		local targetServerId = nil
+		pcall(function()
+			local url = string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100", placeId)
+			local decoded = HttpService:JSONDecode(game:HttpGet(url))
+			if decoded and type(decoded.data) == "table" then
+				local candidates = {}
+				for _, srv in ipairs(decoded.data) do
+					if type(srv) == "table" and srv.id and tostring(srv.id) ~= tostring(currentJobId) then
+						if (tonumber(srv.maxPlayers) or 0) > (tonumber(srv.playing) or 0) then
+							table.insert(candidates, tostring(srv.id))
+						end
+					end
+				end
+				if #candidates > 0 then targetServerId = candidates[math.random(1, #candidates)] end
+			end
+		end)
+		pcall(function()
+			if targetServerId then
+				TeleportService:TeleportToPlaceInstance(placeId, targetServerId, LocalPlayer)
+			else
+				TeleportService:Teleport(placeId, LocalPlayer)
+			end
+		end)
+	end
+})
+
+ConfiTab:Section({ Title = "Configuración y Limpieza" })
+
+local function serializeState()
+	return {
+		SkyboxName = State.SkyboxName, BackgroundName = State.BackgroundName,
+		BackgroundTransparency = State.BackgroundTransparency,
+		SpeedEnabled = State.SpeedEnabled, CustomSpeed = State.CustomSpeed,
+		InfinityJump = State.InfinityJump, Noclip = State.Noclip, AntiHitEnabled = State.AntiHitEnabled,
+		FakeDead = State.FakeDead,
+		GhostMode = State.GhostMode, WalkTrailEnabled = State.WalkTrailEnabled, WalkTrailColor = State.WalkTrailColor,
+		DisableFxOnTp = State.DisableFxOnTp,
+		CrosshairEnabled = State.CrosshairEnabled, CrosshairStyle = State.CrosshairStyle,
+		MurderAlertEnabled = State.MurderAlertEnabled, MurderAlertDistance = State.MurderAlertDistance,
+		HuntModeEnabled = State.HuntModeEnabled,
+		ESPRoles = State.ESPRoles, ESPCoins = State.ESPCoins, ESPGunDrop = State.ESPGunDrop,
+		ESPMaxDistance = State.ESPMaxDistance, ScreenFPSCounter = State.ScreenFPSCounter,
+		TracerLines = State.TracerLines,
+		SkinChangerEnabled = State.SkinChangerEnabled, SelectedSkin = State.SelectedSkin,
+		CamLockEnabled = State.CamLockEnabled, AutoAimEnabled = State.AutoAimEnabled,
+		AutoAimTarget = State.AutoAimTarget, AutoAimSmoothness = State.AutoAimSmoothness,
+		AutoKillEnabled = State.AutoKillEnabled,
+		GunEvasionEnabled = State.GunEvasionEnabled,
+		AutoShotMurder = State.AutoShotMurder, AutoGrabGun = State.AutoGrabGun, FarmCoins = State.FarmCoins,
+		CoinMagnetEnabled = State.CoinMagnetEnabled, CoinMagnetRadius = State.CoinMagnetRadius,
+		CoinBagLimit = State.CoinBagLimit, FPSBoost = State.FPSBoost, PotatoMode = State.PotatoMode,
+		FlyEnabled = State.FlyEnabled, FlySpeed = State.FlySpeed, AntiAFK = State.AntiAFK,
+		HitboxExpander = State.HitboxExpander, HitboxSize = State.HitboxSize,
+		HitboxTransparency = State.HitboxTransparency, SelectedMap = State.SelectedMap,
+		AutoVoteMap = State.AutoVoteMap, QuickHotkeyEnabled = State.QuickHotkeyEnabled
+	}
+end
+
+local function applyLoadedConfig(data)
+	if type(data) ~= "table" then return false end
+	for k, v in pairs(data) do
+		if State[k] ~= nil then State[k] = v end
+	end
+	ScreenFpsBadge.Visible = State.ScreenFPSCounter
+	applySkyboxByName(State.SkyboxName)
+	applyBackgroundPreset()
+	applyPotatoMode(State.PotatoMode)
+	applyFPSBoost(State.FPSBoost)
+	setFlyState(State.FlyEnabled)
+	setNoclipState(State.Noclip)
+	setFakeDeadState(State.FakeDead)
+	applyGhostMode(State.GhostMode)
+	applyWalkTrail(State.WalkTrailEnabled)
+	updateCrosshairVisual()
+	lastEquippedToolRef = nil
+	lastSkinNameRef = ""
+	hitboxDirty = true
+	if not State.ESPRoles then clearESP() else updateESPRoles(LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")) end
+	if not State.ESPCoins then clearCoinESP() end
+	if not State.ESPGunDrop then clearGunDropESP() end
+	if not State.HuntModeEnabled then clearHuntESP() else updateHuntMode() end
+	if not State.TracerLines then hideAllTracers() end
+	if not State.SkinChangerEnabled then restoreAllSkins() end
+	if not State.HitboxExpander then resetHitboxes() else updateHitboxes() end
+	return true
+end
+
+ConfiTab:Button({
+	Title = "Guardar Configuración",
+	Callback = function()
+		local snapshot = serializeState()
+		MemoryConfigBackup = snapshot
+		if typeof(writefile) == "function" then
+			pcall(function() writefile(ConfigFileName, HttpService:JSONEncode(snapshot)) end)
+		end
+		pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Configuración guardada.", Duration = 2 }) end)
+	end
+})
+
+ConfiTab:Button({
+	Title = "Cargar Configuración",
+	Callback = function()
+		if typeof(isfile) == "function" and typeof(readfile) == "function" and isfile(ConfigFileName) then
+			local ok, decoded = pcall(function() return HttpService:JSONDecode(readfile(ConfigFileName)) end)
+			if ok and applyLoadedConfig(decoded) then
+				pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Configuración cargada.", Duration = 2 }) end)
+				return
+			end
+		end
+		if MemoryConfigBackup and applyLoadedConfig(MemoryConfigBackup) then
+			pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Configuración cargada desde sesión.", Duration = 2 }) end)
+		end
+	end
+})
+
+ConfiTab:Button({
+	Title = "Desactivar Todo y Restaurar",
+	Callback = function()
+		State.SpeedEnabled = false; State.InfinityJump = false; State.Noclip = false; State.AntiHitEnabled = false
+		State.FakeDead = false; State.GhostMode = false; State.WalkTrailEnabled = false; State.CrosshairEnabled = false
+		State.MurderAlertEnabled = false; State.SecurityCamActive = false; State.HuntModeEnabled = false
+		State.ESPRoles = false; State.ESPCoins = false; State.ESPGunDrop = false; State.TracerLines = false
+		State.SkinChangerEnabled = false; State.CamLockEnabled = false; State.AutoAimEnabled = false; State.AutoKillEnabled = false
+		State.AutoShotMurder = false; activeSilentAimPos = nil; State.FPSBoost = false; State.PotatoMode = false
+		State.AutoGrabGun = false; State.FarmCoins = false; State.CoinMagnetEnabled = false
+		State.FlyEnabled = false; State.AntiAFK = false; State.HitboxExpander = false
+		State.AutoVoteMap = false; State.SkyboxName = "Default Sky"
+		setFlyState(false); setNoclipState(false); setFakeDeadState(false)
+		applyGhostMode(false); clearWalkTrail(); updateCrosshairVisual()
+		AlertBanner.Visible = false; setSecurityCamState(false)
+		applySkyboxByName("Default Sky"); applyPotatoMode(false); applyFPSBoost(false)
+		clearESP(); clearCoinESP(); clearGunDropESP(); clearHuntESP(); hideAllTracers(); restoreAllSkins(); resetHitboxes()
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.WalkSpeed = State.DefaultSpeed end
+		pcall(function() WindUI:Notify({ Title = "Family Hud", Content = "Funciones desactivadas.", Duration = 2 }) end)
+	end
+})
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if State.QuickHotkeyEnabled and input.KeyCode == Enum.KeyCode.F6 then
+		State.ESPRoles = not State.ESPRoles
+		State.SpeedEnabled = not State.SpeedEnabled
+		if not State.ESPRoles then clearESP() end
+		pcall(function()
+			WindUI:Notify({
+				Title = "Family Hud (F6)",
+				Content = "ESP Roles: " .. (State.ESPRoles and "ON" or "OFF") .. " | WalkSpeed: " .. (State.SpeedEnabled and "ON" or "OFF"),
+				Duration = 1.8
+			})
+		end)
+	end
+end)
+
+CreditsTab:Section({ Title = "Creadores y Equipo" })
+CreditsTab:Paragraph({
+	Title = "By Heaven (Owner)",
+	Desc = "Fundador, diseño y desarrollo de Family Hud."
+})
+CreditsTab:Paragraph({
+	Title = "by New acc",
+	Desc = "Colaboración y soporte en mejoras de Family Hud."
+})
+
+local reopenGui = Instance.new("ScreenGui")
+reopenGui.Name = "FamilyHud_QuickReopenGui"
+reopenGui.ResetOnSpawn = false
+reopenGui.DisplayOrder = 55
+reopenGui.Parent = PlayerGui
+
+local reopenBtn = Instance.new("TextButton")
+reopenBtn.AnchorPoint = Vector2.new(1, 0)
+reopenBtn.Position = UDim2.new(1, -14, 0, 58)
+reopenBtn.Size = UDim2.fromOffset(96, 28)
+reopenBtn.BackgroundColor3 = Color3.fromRGB(24, 26, 40)
+reopenBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+reopenBtn.Font = Enum.Font.GothamBold
+reopenBtn.TextSize = 11
+reopenBtn.Text = "Family Hud"
+reopenBtn.BorderSizePixel = 0
+reopenBtn.Parent = reopenGui
+Instance.new("UICorner", reopenBtn).CornerRadius = UDim.new(0, 8)
+local reopenStroke = Instance.new("UIStroke")
+reopenStroke.Color = Color3.fromRGB(139, 92, 246)
+reopenStroke.Thickness = 1.2
+reopenStroke.Parent = reopenBtn
+
+reopenBtn.MouseButton1Click:Connect(function()
+	pcall(function()
+		if Window and typeof(Window.Toggle) == "function" then
+			Window:Toggle()
+		end
+	end)
+end)
+
+applyBackgroundPreset()
+
+LocalPlayer.CharacterAdded:Connect(function(newChar)
+	clearFlyPhysics()
+	clearWalkTrail()
+	fakeDeadBackupHip = nil
+	fakeDeadApplied = false
+	cleanupEquippedSkinVisual()
+	lastEquippedToolRef = nil
+	hitboxDirty = true
+	trackedHealthHum = newChar:FindFirstChildOfClass("Humanoid")
+	lastKnownHealth = trackedHealthHum and trackedHealthHum.Health or nil
+	if State.SecurityCamActive then setSecurityCamState(false) end
+	if State.FlyEnabled then setFlyState(true) end
+	if State.Noclip then applyNoclipStep(newChar) end
+	if State.FakeDead then setFakeDeadState(true) end
+	if State.GhostMode then applyGhostMode(true) end
+	if State.WalkTrailEnabled then applyWalkTrail(true) end
+end)
+
+local cachedCoins = {}
+local coinCursor = 1
+local cachedVotePart = nil
+local lastVoteMapName = ""
+local cachedGunDrop = nil
+local cachedMurderTorso = nil
+local cachedMurderChar = nil
+
+local frameCounter = 0
+local elapsedStats = 0
+local currentFPS = 60
+local lastCoinTp = 0
+local lastEspUpdate = 0
+local lastWorldScan = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	frameCounter += 1
+	elapsedStats += dt
+	if elapsedStats >= 0.45 then
+		currentFPS = math.floor((frameCounter / elapsedStats) + 0.5)
+		local pingMs = getCurrentPingMs()
+		frameCounter = 0
+		elapsedStats = 0
+		pcall(function()
+			PerfParagraph:SetDesc("FPS: " .. tostring(currentFPS) .. "  |  MS: " .. tostring(pingMs) .. " ms")
+			RoundStatusParagraph:SetDesc(getMatchStatusSummary(cachedGunDrop))
+		end)
+		if State.ScreenFPSCounter then
+			ScreenFpsLabel.Text = "FPS: " .. tostring(currentFPS)
+			if currentFPS >= 55 then
+				ScreenFpsLabel.TextColor3 = Color3.fromRGB(74, 222, 128)
+			elseif currentFPS >= 30 then
+				ScreenFpsLabel.TextColor3 = Color3.fromRGB(250, 204, 21)
+			else
+				ScreenFpsLabel.TextColor3 = Color3.fromRGB(248, 113, 113)
+			end
+		end
+	end
+
+	local now = os.clock()
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+
+	if hum ~= trackedHealthHum then
+		trackedHealthHum = hum
+		lastKnownHealth = hum and hum.Health or nil
+	elseif hum and lastKnownHealth ~= nil and hum.Health < lastKnownHealth and hum.Health > 0 then
+		if State.AntiHitEnabled and root then
+			triggerAntiHitEvade(root, cachedMurderTorso or getMurderTorsoPart())
+		end
+	end
+	if hum then
+		lastKnownHealth = hum.Health
+	end
+
+	if (now - lastWorldScan) >= 0.40 then
+		lastWorldScan = now
+
+		if State.AutoGrabGun or State.TracerLines or State.ESPGunDrop then
+			cachedGunDrop = findGunDropPart()
+		else
+			cachedGunDrop = nil
+		end
+
+		if State.TracerLines or State.MurderAlertEnabled or State.AntiHitEnabled then
+			local mTorso, _, _, mChar = getMurderTargetInfo()
+			cachedMurderTorso = mTorso
+			cachedMurderChar = mChar
+		else
+			cachedMurderTorso = nil
+			cachedMurderChar = nil
+		end
+
+		if State.MurderAlertEnabled and cachedMurderTorso and cachedMurderTorso.Parent then
+			if root then
+				local dist = math.floor((root.Position - cachedMurderTorso.Position).Magnitude + 0.5)
+				local knifeDrawn = cachedMurderChar and cachedMurderChar:FindFirstChildOfClass("Tool") ~= nil
+				if dist <= State.MurderAlertDistance then
+					AlertBanner.Visible = true
+					AlertLabel.Text = knifeDrawn
+						and ("PELIGRO: Murder con cuchillo a " .. tostring(dist) .. " studs")
+						or ("ALERTA: Murder cerca (" .. tostring(dist) .. " studs)")
+				else
+					AlertBanner.Visible = false
+				end
+			else
+				AlertBanner.Visible = false
+			end
+		else
+			AlertBanner.Visible = false
+		end
+
+		if State.HuntModeEnabled then
+			pcall(updateHuntMode)
+		end
+
+		if State.FarmCoins or State.ESPCoins or State.CoinMagnetEnabled then
+			local list = {}
+			for _, obj in ipairs(Workspace:GetDescendants()) do
+				if obj:IsA("BasePart") and obj.Parent then
+					local lower = string.lower(obj.Name)
+					if lower == "coin_server" or lower == "coin" or string.find(lower, "coin") then
+						table.insert(list, obj)
+					end
+				end
+			end
+			cachedCoins = list
+			if State.ESPCoins then
+				pcall(function() updateCoinESP(cachedCoins, root) end)
+			end
+		elseif next(CoinEspActiveTags) ~= nil then
+			clearCoinESP()
+		end
+
+		if State.ESPGunDrop and cachedGunDrop and cachedGunDrop.Parent then
+			pcall(function() updateGunDropESP(cachedGunDrop, root) end)
+		else
+			clearGunDropESP()
+		end
+
+		if State.AutoVoteMap then
+			local chosen = string.lower(State.SelectedMap or "")
+			if chosen ~= lastVoteMapName or not cachedVotePart or not cachedVotePart.Parent then
+				lastVoteMapName = chosen
+				cachedVotePart = nil
+				for _, obj in ipairs(Workspace:GetDescendants()) do
+					if obj:IsA("BasePart") and string.find(string.lower(obj.Name), chosen) then
+						cachedVotePart = obj
+						break
+					end
+				end
+			end
+		end
+	end
+
+	if State.AntiHitEnabled and root and cachedMurderTorso and cachedMurderTorso.Parent then
+		if (root.Position - cachedMurderTorso.Position).Magnitude <= 8.5 then
+			triggerAntiHitEvade(root, cachedMurderTorso)
+		end
+	end
+
+	if walkTrailObj and walkTrailObj.Parent then
+		local suppressFx = State.DisableFxOnTp and (now < tpFxPauseUntil)
+		walkTrailObj.Enabled = not suppressFx
+	end
+
+	if hum and State.SpeedEnabled and hum.WalkSpeed ~= State.CustomSpeed then
+		hum.WalkSpeed = State.CustomSpeed
+	end
+
+	if root and hum and State.FlyEnabled then
+		local bv = ensureFlyVelocity(root)
+		if bv then
+			bv.Velocity = computeFlyVelocity(hum, State.FlySpeed)
+		end
+	elseif flyBodyVel then
+		clearFlyPhysics()
+	end
+
+	if State.AutoGrabGun and root then
+		local gunDrop = cachedGunDrop or findGunDropPart()
+		if gunDrop and gunDrop:IsA("BasePart") then safeTouch(gunDrop, root) end
+	end
+
+	if State.CoinMagnetEnabled and root and #cachedCoins > 0 then
+		local magRadius = tonumber(State.CoinMagnetRadius) or 14
+		for _, coin in ipairs(cachedCoins) do
+			if coin and coin.Parent and (coin.Position - root.Position).Magnitude <= magRadius then
+				safeTouch(coin, root)
+			end
+		end
+	end
+
+	if State.FarmCoins and root then
+		if isCoinBagFull() then
+			State.FarmCoins = false
+		elseif (now - lastCoinTp) >= 0.16 and #cachedCoins > 0 then
+			if coinCursor > #cachedCoins then coinCursor = 1 end
+			local coin = cachedCoins[coinCursor]
+			coinCursor += 1
+			if coin and coin.Parent then
+				lastCoinTp = now
+				markTeleportAction(0.28)
+				pcall(function() root.CFrame = coin.CFrame * CFrame.new(0, 1.5, 0) end)
+				safeTouch(coin, root)
+			end
+		end
+	end
+
+	if State.AutoShotMurder then
+		runRaycastSilentAutoShoot()
+	else
+		activeSilentAimPos = nil
+	end
+
+	if State.AutoKillEnabled and char and hum and root then
+		runAutoKillStep(char, hum, root)
+	end
+
+	if State.AutoAimEnabled then
+		pcall(function() applyAutoAim(dt) end)
+	elseif State.CamLockEnabled and Camera and root and hasGunEquippedOrOwned() then
+		local torsoPart, _, _, murderChar = getMurderTargetInfo()
+		if torsoPart and detectMurderByRaycast(torsoPart, murderChar) then
+			pcall(function() Camera.CFrame = CFrame.lookAt(Camera.CFrame.Position, torsoPart.Position) end)
+		end
+	end
+
+	if State.AutoVoteMap and root and cachedVotePart and cachedVotePart.Parent then
+		pcall(function() root.CFrame = cachedVotePart.CFrame + Vector3.new(0, 3, 0) end)
+	end
+
+	if State.ESPRoles and (now - lastEspUpdate) >= 0.22 then
+		lastEspUpdate = now
+		pcall(function() updateESPRoles(root) end)
+	end
+
+	if State.TracerLines then
+		pcall(function() updateTracerLines(cachedGunDrop, cachedMurderTorso) end)
+	end
+
+	if State.SkinChangerEnabled then
+		pcall(function() updateSkinChanger(now) end)
+	elseif lastSkinNameRef ~= "" or activeVisualModel ~= nil then
+		pcall(restoreAllSkins)
+	end
+
+	if State.HitboxExpander and hitboxDirty then
+		pcall(updateHitboxes)
+	end
+end)
